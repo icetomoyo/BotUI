@@ -42,7 +42,7 @@ import '@kodax-ai/botui/themes/kaomoji';            // 引入即注册
 const bot = createAvatar({theme: 'kaomoji', identity: 'research-bot'});
 ```
 
-只用一个主题时也可以直接 `import {createAvatar} from '@kodax-ai/botui/themes/<主题名>'`。CDN 用法同理：先加载 `themes/<主题名>/index.js`，再写 `<bot-avatar theme="<主题名>">`。也可以不经 npm，按版本标签引用本仓库：`npm install github:icetomoyo/BotUI#v0.1.2`。接入说明（选主题、React / Vue / 纯 HTML、状态映射、包体积、水印）见 [docs/usage.md](docs/usage.md)，它也随 npm 包发布。完整的选项和方法见 [themes/solids/README.md](themes/solids/README.md)。
+只用一个主题时也可以直接 `import {createAvatar} from '@kodax-ai/botui/themes/<主题名>'`。CDN 用法同理：先加载 `themes/<主题名>/index.js`，再写 `<bot-avatar theme="<主题名>">`。也可以不经 npm，按版本标签引用本仓库：`npm install github:icetomoyo/BotUI#v0.1.3`。接入说明（选主题、React / Vue / 纯 HTML、状态映射、包体积、水印）见 [docs/usage.md](docs/usage.md)，它也随 npm 包发布。完整的选项和方法见 [themes/solids/README.md](themes/solids/README.md)。
 
 ## 主题
 
