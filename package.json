@@ -1,6 +1,6 @@
 {
   "name": "@kodax-ai/botui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Animated Bot avatars for AI products. One core, one renderer per theme, no dependencies.",
   "license": "SEE LICENSE IN LICENSE",
