@@ -95,6 +95,7 @@ bot.setState('thinking');
 | `symbols.js` | `signals: 'morph'` 时身体变成的符号 |
 | `playground.html` | 试玩页 |
 | `sheet.html`、`filmstrip.html` | 全家福和连续帧，核对造型和动作用 |
+| `pose.html` | 核对默认姿态：可切换侧转、俯仰和是否跟随鼠标 |
 
 ## 加一个立体
 

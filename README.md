@@ -33,7 +33,7 @@ bot.setState('thinking');
 <bot-avatar identity="research-bot" size="36" state="thinking"></bot-avatar>
 ```
 
-只用一个主题时可以直接引用 `@kodax-ai/botui/themes/solids`。也可以不经 npm，按版本标签引用本仓库：`npm install github:icetomoyo/BotUI#v0.1.0`。完整的选项和方法见 [themes/solids/README.md](themes/solids/README.md)。
+只用一个主题时可以直接引用 `@kodax-ai/botui/themes/solids`。也可以不经 npm，按版本标签引用本仓库：`npm install github:icetomoyo/BotUI#v0.1.1`。完整的选项和方法见 [themes/solids/README.md](themes/solids/README.md)。
 
 ## 许可
 

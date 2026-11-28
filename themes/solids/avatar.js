@@ -110,7 +110,7 @@ export class SolidAvatar {
     this.track = options.track ?? true; this.static = !!options.static; this.playing = options.playing ?? true; this.maxFrameRate = options.maxFrameRate ?? 60;
     this.visible = true; this.settled = false;
     this.rng = random(hash(this.identity)); this.t = this.rng() * 10; this.since = 0; this.dt = 0; this.beat = 0;
-    this.p = {yaw: 0.2, pitch: -0.26, roll: 0, sy: 1, lift: 0, scale: 1, sat: 1, open: 1, blush: 0};
+    this.p = {yaw: 0.3, pitch: -0.26, roll: 0, sy: 1, lift: 0, scale: 1, sat: 1, open: 1, blush: 0};
     this.vel = {sy: 0, lift: 0, scale: 0, roll: 0};
     this.omega = 0; this.spun = 0; this.dizzy = 0; this.tug = 0; this.phase = 0;
     this.aim = {x: 0, y: 0}; this.gazeAt = {x: 0, y: 0}; this.focus = null; this.fixed = null; this.stray = {x: 0, y: 0}; this.strayIn = 0;

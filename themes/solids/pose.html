@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>立体家族 · 默认姿态</title>
+<style>
+  body { font: 14px/1.5 system-ui, 'Microsoft YaHei', sans-serif; margin: 24px; background: #f4f3f0; color: #222; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 0 0 14px; color: #666; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; margin-bottom: 18px; position: sticky; top: 0; background: #f4f3f0; padding: 8px 0; z-index: 1; }
+  .bar span { color: #666; margin-right: 4px; }
+  button { font: inherit; padding: 5px 13px; border-radius: 999px; border: 1px solid #cfcdc7; background: #fff; cursor: pointer; }
+  button.on { background: #222; color: #fff; border-color: #222; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; background: #fff; border-radius: 16px; padding: 18px; }
+  .cell { text-align: center; padding: 10px 0 6px; font-size: 12px; color: #888; }
+  .cell .small { margin: 8px 0 2px; }
+  .dark { background: #1c1c20; }
+</style>
+<h1>默认姿态</h1>
+<p>核对静止时的朝向。“默认姿态”下不跟随鼠标、不东张西望，只保留呼吸浮动；“跟随鼠标”是实际使用时的样子。</p>
+<div class="bar">
+  <div><span>视线</span><button data-mode="rest">默认姿态</button><button data-mode="track">跟随鼠标</button></div>
+  <div><span>侧转</span><button data-yaw="0">0°</button><button data-yaw="0.2">11°</button><button data-yaw="0.3">17°（现在）</button><button data-yaw="0.35">20°</button><button data-yaw="0.5">29°</button></div>
+  <div><span>俯仰</span><button data-pitch="-0.26">略仰（现在）</button><button data-pitch="-0.12">微仰</button><button data-pitch="0.12">微俯</button><button data-pitch="0.24">略俯</button></div>
+  <div><span>状态</span><button data-state="idle">空闲</button><button data-state="thinking">思考</button><button data-state="coding">写代码</button><button data-state="asking">等你</button></div>
+  <div><span>背景</span><button data-scheme="light">浅</button><button data-scheme="dark">深</button></div>
+</div>
+<div class="grid" id="grid"></div>
+<script type="module">
+// A page for judging the resting angle. It changes BASE in motion.js at run
+// time; nothing here is saved, so a chosen angle still has to be written there.
+import {createAvatar, SHAPES, BIRTH_COLORS} from './index.js';
+import {BASE} from './motion.js';
+
+const grid = document.getElementById('grid'), bots = [];
+const current = {mode: 'rest', yaw: '0.3', pitch: '-0.26', state: 'idle', scheme: 'light'};
+SHAPES.forEach((s, i) => {
+  const cell = document.createElement('div'); cell.className = 'cell';
+  const options = {identity: s.name, shape: s.name, color: BIRTH_COLORS[(i * 5) % BIRTH_COLORS.length], eyes: 'bar', watermark: false, interactive: false};
+  const big = createAvatar({...options, size: 84}), small = createAvatar({...options, size: 36});
+  small.el.classList.add('small');
+  cell.append(big.el, document.createElement('br'), small.el, document.createElement('br'), s.zh);
+  grid.append(cell); bots.push(big, small);
+});
+
+const apply = () => {
+  BASE.yaw = Number(current.yaw); BASE.pitch = Number(current.pitch);
+  grid.classList.toggle('dark', current.scheme === 'dark');
+  for (const a of bots) {
+    a.update({state: current.state, scheme: current.scheme, track: current.mode === 'track'});
+    a.look(current.mode === 'rest' ? {x: 0, y: 0} : null);
+    a.restart();
+  }
+  for (const b of document.querySelectorAll('button')) for (const key in b.dataset) b.classList.toggle('on', current[key] === b.dataset[key]);
+};
+document.querySelector('.bar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  Object.assign(current, b.dataset); apply();
+});
+apply();
+</script>

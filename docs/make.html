@@ -12,6 +12,7 @@ import {createAvatar, SHAPES, BIRTH_COLORS, STATES} from '../themes/solids/index
 const SIZE = 72, CELL_W = 96, CELL_H = 112, COLUMNS = 9;
 const frame = (options, seconds, act) => {
   const a = createAvatar({size: SIZE, autoplay: false, interactive: false, eyes: 'bar', watermark: false, ...options});
+  a.look({x: 0, y: 0});   // no idle glancing: every cell shows the pose itself
   for (let left = 1; left > 1e-6; left -= 1 / 60) a.step(1 / 60);
   act?.(a);
   for (let left = seconds; left > 1e-6; left -= 1 / 60) a.step(1 / 60);
