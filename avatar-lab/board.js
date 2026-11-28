@@ -23,11 +23,9 @@ const followers = [], heroes = [], captions = [];
 const h = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text) e.textContent = text; return e; };
 
 const GROUPS = [
-  ['候选', 'D、H、K、T', ['matrix', 'dots', 'kaomoji', 'caret']],
-  ['AB+ 立体家族', '一个主题，九个立体；点家族里的任意一个，整张卡片换成它', ['solid']],
-  ['AB / AC 其余版本', 'AB+ 立方最初版、AB 原版、AC 加眼睛、AC 原版', ['cubeEyes', 'cube', 'orbEyes', 'orb']],
-  ['上一轮其余', '未评价', ['swarm', 'figure', 'mouth', 'sprout']],
-  ['搁置', '先放一边', ['liquid', 'keycap', 'reels', 'dial', 'stars', 'ring', 'critter', 'moon', 'fur', 'blocks', 'mono', 'doodle', 'fly', 'flip', 'goo', 'visor', 'sticks', 'scope', 'monocle', 'companion', 'line', 'led']],
+  ['要做', 'D 收回 BotUI；H、K、T、AC+、U、J、O 各做成主题（2026-11-28 选定）', ['matrix', 'dots', 'kaomoji', 'caret', 'orbEyes', 'liquid', 'critter', 'doodle']],
+  ['已完成', 'AB+ 立体家族，即 BotUI 的 solids 主题；点家族里的任意一个，整张卡片换成它', ['solid']],
+  ['搁置', '先放一边', ['cubeEyes', 'cube', 'orb', 'swarm', 'figure', 'mouth', 'sprout', 'keycap', 'reels', 'dial', 'stars', 'ring', 'moon', 'fur', 'blocks', 'mono', 'fly', 'flip', 'goo', 'visor', 'sticks', 'scope', 'monocle', 'companion', 'line', 'led']],
 ];
 const main = document.getElementById('board'), boards = {};
 for (const [name, note, list] of GROUPS) {

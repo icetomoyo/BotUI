@@ -1,11 +1,14 @@
-// Playground for the solids theme. URL parameters: ?shape=&state=&color=&eyes=
-// and ?at=2 to freeze every avatar at exactly that many seconds (for screenshots).
-import {createAvatar, STATES, STATE_GROUPS, GESTURES, EXPRESSIONS, EYE_STYLES, SHAPES, GROUPS, COLORS, BIRTH_COLORS, setAttention} from './index.js';
+// Playground for a theme: it loads index.js next to the page that includes it,
+// so themes/<name>/playground.html can share this file.
+// URL parameters: ?shape=&state=&color=&eyes= and ?at=2 to freeze every avatar
+// at exactly that many seconds (for screenshots).
+const {theme, createAvatar, STATES, STATE_GROUPS, GESTURES, EXPRESSIONS, EYE_STYLES, SHAPES, GROUPS, COLORS, BIRTH_COLORS, setAttention} = await import(new URL('index.js', document.baseURI).href);
+const solids = theme.name === 'solids';
 
 const q = new URLSearchParams(location.search), frozen = q.has('at');
 const $ = id => document.getElementById(id);
 const h = (tag, text, className) => { const e = document.createElement(tag); if (text) e.textContent = text; if (className) e.className = className; return e; };
-const current = {shape: q.get('shape') || 'cube', color: q.get('color') || 'blue', eyes: q.get('eyes') || 'bar', state: q.get('state') || 'idle'};
+const current = {shape: q.get('shape') || (solids ? 'cube' : SHAPES[0].name), color: q.get('color') || 'blue', eyes: q.get('eyes') || 'bar', state: q.get('state') || 'idle'};
 const all = [], followers = [];
 const make = options => { const a = createAvatar({autoplay: !frozen, ...options}); all.push(a); return a; };
 const follow = (size, parent, caption, extra) => {
@@ -48,7 +51,7 @@ bar($('eyes'), Object.keys(EYE_STYLES).map(k => [k, {bar: '竖条', dot: '圆点
 bar($('looks'), [['', '跟随指针'], ['l', '看左'], ['r', '看右'], ['u', '看上'], ['d', '看下']], k => { const dir = {l: {x: -1, y: 0}, r: {x: 1, y: 0}, u: {x: 0, y: -1}, d: {x: 0, y: 1}}[k] || null; for (const a of followers) a.look(dir); });
 const flags = {static: false, paused: false, fps: false, morph: q.has('morph'), emph: q.has('emph')};
 // Each of these is a switch: dark means on. Click again to turn it off.
-const modes = [['static', '静态（减少动效）'], ['paused', '暂停'], ['fps', '限 12 帧'], ['morph', '信号：身体变成符号'], ['emph', '强调（当前 Bot）']];
+const modes = [['static', '静态（减少动效）'], ['paused', '暂停'], ['fps', '限 12 帧'], ...(solids ? [['morph', '信号：身体变成符号']] : []), ['emph', '强调（当前 Bot）']];
 const modeButtons = modes.map(([k, text]) => {
   const b = h('button', text); b.setAttribute('aria-pressed', flags[k]);
   b.addEventListener('click', () => {
@@ -75,7 +78,7 @@ for (const [group, zh] of Object.entries(GROUPS)) {
   }
   $('shapes').append(grid);
 }
-$('shapes').append(h('p', '点任意一个，左边的大图和各尺寸都换成它（换形时会转身变过去）。', 'hint'));
+$('shapes').append(h('p', '点任意一个，左边的大图和各尺寸都换成它' + (solids ? '（换形时会转身变过去）。' : '。'), 'hint'));
 
 for (const id of ['research-bot', 'coder', 'reviewer', '写作助手', 'planner', 'data-analyst', '翻译', 'ops', 'tutor', 'support', 'designer', '小K']) {
   const f = h('figure'); f.append(make({identity: id, size: 48}).el, h('figcaption', id)); $('cast').append(f);

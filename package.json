@@ -23,9 +23,10 @@
     ".": {"types": "./index.d.ts", "default": "./index.js"},
     "./element": "./element.js",
     "./themes/solids": {"types": "./index.d.ts", "default": "./themes/solids/index.js"},
+    "./themes/matrix": {"types": "./themes/matrix/index.d.ts", "default": "./themes/matrix/index.js"},
     "./core": "./core/core.js",
     "./package.json": "./package.json"
   },
   "sideEffects": ["./index.js", "./element.js"],
-  "files": ["index.js", "index.d.ts", "element.js", "core", "themes/*/*.js", "!themes/*/playground.js", "themes/*/README.md", "LICENSE", "NOTICE"]
+  "files": ["index.js", "index.d.ts", "element.js", "core", "themes/*/*.js", "themes/*/*.d.ts", "!themes/*/playground.js", "themes/*/README.md", "LICENSE", "NOTICE"]
 }

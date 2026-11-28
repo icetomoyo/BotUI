@@ -91,9 +91,9 @@ bot.setState('thinking');
 | `avatar.js` | `SolidAvatar`：选项、交互、物理、渲染 |
 | `geometry.js` | 36 个立体的网格 |
 | `face.js` | 眼型和眼神 |
-| `motion.js` | 每个状态的姿态、动作、空闲小动作 |
+| `motion.js` | 每个状态的姿态、动作、空闲小动作（点阵主题也用这一份） |
 | `symbols.js` | `signals: 'morph'` 时身体变成的符号 |
-| `playground.html` | 试玩页 |
+| `playground.html`、`playground.js` | 试玩页。`playground.js` 加载所在页面目录的 `index.js`，点阵主题共用它 |
 | `sheet.html`、`filmstrip.html` | 全家福和连续帧，核对造型和动作用 |
 | `pose.html` | 核对默认姿态：可切换侧转、俯仰和是否跟随鼠标 |
 

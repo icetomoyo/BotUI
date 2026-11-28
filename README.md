@@ -33,7 +33,7 @@ bot.setState('thinking');
 <bot-avatar identity="research-bot" size="36" state="thinking"></bot-avatar>
 ```
 
-只用一个主题时可以直接引用 `@kodax-ai/botui/themes/solids`。也可以不经 npm，按版本标签引用本仓库：`npm install github:icetomoyo/BotUI#v0.1.1`。完整的选项和方法见 [themes/solids/README.md](themes/solids/README.md)。
+默认主题是立体家族，`createAvatar({theme: 'matrix'})` 换成点阵。只用一个主题时可以直接引用 `@kodax-ai/botui/themes/solids` 或 `@kodax-ai/botui/themes/matrix`。也可以不经 npm，按版本标签引用本仓库：`npm install github:icetomoyo/BotUI#v0.1.1`。完整的选项和方法见 [themes/solids/README.md](themes/solids/README.md)。
 
 ## 许可
 
@@ -52,15 +52,16 @@ bot.setState('thinking');
 |---|---|
 | `core/` | 各主题共用：帧循环、身份哈希、指针、状态词表（`states.js`）、主题注册（`registry.js`） |
 | `themes/solids/` | 推荐系列“立体家族”：带眼睛的立体。用法见 [themes/solids/README.md](themes/solids/README.md) |
+| `themes/matrix/` | 点阵：彩色方块上的 5×5 点阵屏，颜色和眼型与立体家族一致。用法见 [themes/matrix/README.md](themes/matrix/README.md) |
 | `index.js` | 总入口：`createAvatar({theme, ...})` |
 | `element.js` | 自定义元素 `<bot-avatar>` |
 | `index.d.ts` | 类型声明 |
-| `tests/check.html` | 自检页：把所有立体、状态、动作、眼神、颜色和选项跑一遍 |
+| `tests/check.html` | 自检页：把每个主题的所有外形、状态、动作、眼神、颜色和选项跑一遍 |
 | `avatar-lab/` | 早期草图存档，其余主题还在这里 |
 
 ## 本地查看
 
-ES 模块不能从 `file://` 加载。双击根目录的 `serve.cmd` 会起本地服务并打开试玩页 `themes/solids/playground.html`。同目录的 `sheet.html`（全家福）和 `filmstrip.html`（连续帧）用来核对造型和动作。
+ES 模块不能从 `file://` 加载。双击根目录的 `serve.cmd` 会起本地服务并打开试玩页 `themes/solids/playground.html`（点阵的是 `themes/matrix/playground.html`）。立体家族目录里的 `sheet.html`（全家福）和 `filmstrip.html`（连续帧）用来核对造型和动作。
 
 自检：服务起来后打开 `http://127.0.0.1:8765/tests/check.html`，页面显示 `PASS` 或失败清单。
 
