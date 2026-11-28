@@ -1,4 +1,4 @@
-// Types for 'botui' and 'botui/themes/solids'.
+// Types for '@kodax-ai/botui' and '@kodax-ai/botui/themes/solids'.
 
 export type StateGroup = 'life' | 'mood' | 'signal' | 'product' | 'brand';
 export type StateName =
@@ -26,7 +26,7 @@ export type EyeStyle = 'bar' | 'dot' | 'tall';
 export interface IdentityPool { shapes?: string[]; colors?: ColorName[]; eyes?: EyeStyle[]; }
 
 export interface AvatarOptions {
-  /** Theme name. Only used by createAvatar from 'botui'. */
+  /** Theme name. Only used by createAvatar from '@kodax-ai/botui'. */
   theme?: string;
   /** Bot ID. Picks shape, colour and eyes unless they are given. */
   identity?: string;
@@ -48,6 +48,8 @@ export interface AvatarOptions {
   /** How signal states show. Default 'around'. */
   signals?: 'around' | 'morph';
   emphasized?: boolean;
+  /** Show the KodaX-AI mark (from 48 px up). Default true. Turning it off is allowed only for Community Use or under a Customer Agreement; see LICENSE. */
+  watermark?: boolean;
   interactive?: boolean;
   track?: boolean;
   static?: boolean;
@@ -107,7 +109,7 @@ export const STATES: Record<StateName, {zh: string; group: StateGroup}>;
 export const STATE_GROUPS: Record<StateGroup, string>;
 export const ALIASES: Record<StateAlias, StateName>;
 
-// Also exported by 'botui/themes/solids'.
+// Also exported by '@kodax-ai/botui/themes/solids'.
 export const theme: Theme;
 export const SHAPES: {name: string; zh: string; group: 'poly' | 'lathe' | 'badge'}[];
 export const GROUPS: Record<'poly' | 'lathe' | 'badge', string>;

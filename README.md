@@ -14,22 +14,35 @@
 
 ## 使用
 
+```bash
+npm install @kodax-ai/botui
+```
+
 ```js
-import {createAvatar} from './botui/index.js';
+import {createAvatar} from '@kodax-ai/botui';
 
 const bot = createAvatar({identity: 'research-bot', size: 36});
 sidebar.append(bot.el);
 bot.setState('thinking');
 ```
 
-或者不写 JS：
+或者不写 JS、不用构建，直接从 CDN 引用：
 
 ```html
-<script type="module" src="./botui/element.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@kodax-ai/botui@0.1/element.js"></script>
 <bot-avatar identity="research-bot" size="36" state="thinking"></bot-avatar>
 ```
 
-没有发布到 npm。按版本标签引用本仓库即可：拷贝、git 子模块，或 `npm install github:icetomoyo/BotUI#v0.1.0`。完整的选项和方法见 [themes/solids/README.md](themes/solids/README.md)。
+只用一个主题时可以直接引用 `@kodax-ai/botui/themes/solids`。也可以不经 npm，按版本标签引用本仓库：`npm install github:icetomoyo/BotUI#v0.1.0`。完整的选项和方法见 [themes/solids/README.md](themes/solids/README.md)。
+
+## 许可
+
+源码公开，但不是开源软件。本项目采用 [KodaX-AI BotUI License 1.0](LICENSE)，版权归张伟（Wei Zhang，icetomoyo）/ KodaX-AI 所有。要点（以 LICENSE 原文为准）：
+
+- **任何使用**都必须保留 `LICENSE`、`NOTICE` 和代码、SVG 里的版权信息，并在产品的“关于”、文档或致谢处写明：`Bot avatars by BotUI © icetomoyo / KodaX-AI`。
+- **个人、学习、非商业使用**：免费，可以用 `watermark: false` 关掉水印。
+- **商业或组织内使用**（公司、学校、机构内部使用也算）：免费，但必须保持水印开启、清晰可见、不被遮挡或改动。形象在 48 px 及以上时右下角显示 `KodaX-AI`。
+- **商用去水印**：需要与 KodaX-AI 另签书面授权。联系方式见 LICENSE。
 
 ## 结构
 
@@ -50,3 +63,24 @@ bot.setState('thinking');
 ES 模块不能从 `file://` 加载。双击根目录的 `serve.cmd` 会起本地服务并打开试玩页 `themes/solids/playground.html`。同目录的 `sheet.html`（全家福）和 `filmstrip.html`（连续帧）用来核对造型和动作。
 
 自检：服务起来后打开 `http://127.0.0.1:8765/tests/check.html`，页面显示 `PASS` 或失败清单。
+
+## 发布到 npm（维护者）
+
+包名 `@kodax-ai/botui`，发布方式照搬 KodaX：仓库里的 `package.json` 始终是 `private: true`，直接 `npm publish` 会被拒绝。只有 `scripts/release.mjs` 会在打包那一刻把它改成 false，打完包立即还原。
+
+```bash
+npm version patch          # 或 minor / major / 0.2.0-beta.0；会提交并打 v<版本> 标签
+npm run release:dry        # 全流程演练，最后一步是 npm publish --dry-run
+npm run release            # 真发布，不可撤销；开了 2FA 就加 -- --otp=123456
+git push --follow-tags
+```
+
+`release.mjs` 依次做这些事，任何一步失败都会停下：
+
+1. 检查 `package.json`：包名、`files` 白名单、`exports`、LICENSE，以及这个版本在 npm 上还不存在。
+2. 检查 git：工作区干净，HEAD 上有 `v<版本>` 标签（演练和 `--pack-only` 只给警告）。
+3. 用无头 Chrome 跑 `tests/check.html`，必须显示 `PASS`（单独跑：`npm run check`）。
+4. 打包到 `.release/`，然后审计 tarball：必需文件都在，没有测试、草图、截图之类的开发文件混进去，每个相对 import 都能在包里找到；最后把包按使用方的方式装进临时目录，在 Node 里按包名 import 一遍。
+5. `npm publish` 到 `registry.npmjs.org`，不受本机 `.npmrc` 镜像设置影响。版本号带 `-beta.N` / `-rc.N` 时，dist-tag 自动设为 `beta` / `rc`，不会覆盖 `latest`。
+
+其他参数：`--tag=next` 指定 dist-tag，`--skip-check` 跳过 Chrome 自检。`npm run pack:local` 只打包不发布，生成的 tgz 可以在别的项目里 `npm install <路径>` 试用。

@@ -1,11 +1,11 @@
 // BotUI: animated Bot avatars. One core, one renderer per theme.
 //
-//   import {createAvatar} from 'botui';
+//   import {createAvatar} from '@kodax-ai/botui';
 //   const bot = createAvatar({identity: 'research-bot', size: 36});
 //   sidebar.append(bot.el);
 //   bot.setState('thinking');
 //
-// To ship a single theme, import it directly: 'botui/themes/solids'.
+// To ship a single theme, import it directly: '@kodax-ai/botui/themes/solids'.
 
 import {registerTheme} from './core/registry.js';
 import {theme as solids} from './themes/solids/index.js';

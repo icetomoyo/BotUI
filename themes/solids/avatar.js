@@ -68,6 +68,10 @@ export function identityFrom(identity, pool) {
   return {shape: shapes[h % shapes.length], color: colors[(h >>> 8) % colors.length], eyes: eyes[(h >>> 16) % eyes.length]};
 }
 
+// Attribution carried by every avatar: invisibly in the SVG, and as a visible mark from WATERMARK_FROM pixels up.
+export const WATERMARK = 'KodaX-AI', WATERMARK_FROM = 48;
+const CREDIT = 'BotUI. Copyright (c) 2026 Wei Zhang (icetomoyo) / KodaX-AI. KodaX-AI BotUI License 1.0. https://github.com/icetomoyo/BotUI';
+
 export class SolidAvatar {
   /**
    * @param {object} options
@@ -91,6 +95,7 @@ export class SolidAvatar {
    * @param {number} [options.maxFrameRate=60]
    * @param {boolean} [options.autoplay=true] Animate on the shared frame loop. With false, call step() yourself.
    * @param {string} [options.label] Accessible name. Without it the avatar is decorative.
+   * @param {boolean} [options.watermark=true] Show the KodaX-AI mark (drawn from 48 px up). The licence allows turning it off only for Community Use or under a Customer Agreement; see LICENSE.
    */
   constructor(options = {}) {
     this.identity = options.identity ?? 'bot';
@@ -101,6 +106,7 @@ export class SolidAvatar {
     this.scheme = options.scheme ?? 'light'; this.signals = options.signals ?? 'around'; this.emphasized = !!options.emphasized;
     this.paint(options.color, options.hue, born.color);
     this.state = resolveState(options.state) || 'idle'; this.progress = options.progress ?? null;
+    this.watermark = options.watermark ?? true;
     this.track = options.track ?? true; this.static = !!options.static; this.playing = options.playing ?? true; this.maxFrameRate = options.maxFrameRate ?? 60;
     this.visible = true; this.settled = false;
     this.rng = random(hash(this.identity)); this.t = this.rng() * 10; this.since = 0; this.dt = 0; this.beat = 0;
@@ -119,6 +125,7 @@ export class SolidAvatar {
     this.el.style.cssText = 'display:inline-block;line-height:0;vertical-align:middle;user-select:none;-webkit-user-select:none';
     this.name(options.label);
     this.svg = el('svg', {viewBox: '0 0 100 100', width: this.size, height: this.size, overflow: 'visible'}, this.el);
+    el('metadata', {}, this.svg).textContent = CREDIT;
     this.shadow = el('ellipse', {cx: 50, cy: GROUND, ry: 3.6}, this.svg);
     this.back = el('g', {}, this.svg);
     this.haloNode = el('ellipse', {cx: 50, cy: GROUND, fill: 'none', display: 'none'}, this.back);
@@ -130,7 +137,9 @@ export class SolidAvatar {
     el('path', {fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, this.symbolNode);
     this.front = el('g', {}, this.svg);
     this.barsNode = el('path', {fill: 'none', 'stroke-linecap': 'round', display: 'none'}, this.front);
-    this.pool = []; this.used = 0;
+    this.markNode = el('text', {x: 99, y: 98, 'text-anchor': 'end', 'font-family': "system-ui, 'Segoe UI', sans-serif", 'font-weight': 600, fill: '#8b8b8b', 'fill-opacity': 0.75, 'pointer-events': 'none', display: 'none'}, this.svg);
+    this.markNode.textContent = WATERMARK;
+    this.facePaths = []; this.used = 0;
     this.build();
     if (options.interactive ?? true) this.listen();
     this.settle();
@@ -145,7 +154,7 @@ export class SolidAvatar {
     if (options.identity !== undefined && options.identity !== this.identity) { this.identity = options.identity; born = identityFrom(this.identity, this.pool); this.eyes = born.eyes; this.paint(born.color); }
     if (options.color !== undefined || options.hue !== undefined) this.paint(options.color, options.hue, this.color);
     if (options.eyes !== undefined && EYE_STYLES[options.eyes]) this.eyes = options.eyes;
-    for (const key of ['eyeColor', 'track', 'progress', 'playing', 'maxFrameRate', 'signals', 'emphasized']) if (options[key] !== undefined) { this[key] = options[key]; this.settled = false; }
+    for (const key of ['eyeColor', 'track', 'progress', 'playing', 'maxFrameRate', 'signals', 'emphasized', 'watermark']) if (options[key] !== undefined) { this[key] = options[key]; this.settled = false; }
     if (options.scheme !== undefined) { this.scheme = options.scheme; this.retone(); }
     if (options.label !== undefined) this.name(options.label);
     if (options.static !== undefined) { this.static = !!options.static; this.settled = false; }
@@ -269,11 +278,15 @@ export class SolidAvatar {
   }
   get morphing() { return this.signals === 'morph' && !!SYMBOLS[this.state]; }
   build() {
+    // The mark keeps a readable pixel size, so it takes more of a small avatar; below 48 px it would not be legible at all.
+    const marked = this.watermark !== false && this.size >= WATERMARK_FROM;
+    if (marked) { this.markNode.setAttribute('font-size', (clamp(this.size * 0.075, 5.5, 10) * 100 / this.size).toFixed(2)); this.markNode.removeAttribute('display'); }
+    else this.markNode.setAttribute('display', 'none');
     const geo = solid(this.shape, this.size <= 40 ? 12 : this.size <= 110 ? 18 : 28);
     if (geo !== this.geo) {
       this.geo = geo; this.points = new Float32Array(geo.verts.length * 3);
-      while (this.pool.length < geo.faces.length) this.pool.push(el('path', {display: 'none'}, this.body));
-      for (let i = geo.faces.length; i < this.pool.length; i++) this.pool[i].setAttribute('display', 'none');
+      while (this.facePaths.length < geo.faces.length) this.facePaths.push(el('path', {display: 'none'}, this.body));
+      for (let i = geo.faces.length; i < this.facePaths.length; i++) this.facePaths[i].setAttribute('display', 'none');
       this.used = Math.min(this.used, geo.faces.length);
     }
     this.el.dataset.shape = this.shape;
@@ -445,11 +458,11 @@ export class SolidAvatar {
     seen.forEach(({face, lit}, i) => {
       let d = '';
       for (const m of face.idx) d += (d ? 'L' : 'M') + r1(P[m * 3]) + ',' + r1(P[m * 3 + 1]);
-      const shade = `oklch(${(tone.base + tone.span * clamp(lit, -1, 1)).toFixed(3)} ${chroma} ${hue})`, node = this.pool[i];
+      const shade = `oklch(${(tone.base + tone.span * clamp(lit, -1, 1)).toFixed(3)} ${chroma} ${hue})`, node = this.facePaths[i];
       node.setAttribute('d', d + 'Z'); node.setAttribute('fill', shade); node.setAttribute('stroke', shade);
       if (i >= this.used) node.removeAttribute('display');
     });
-    for (let i = seen.length; i < this.used; i++) this.pool[i].setAttribute('display', 'none');
+    for (let i = seen.length; i < this.used; i++) this.facePaths[i].setAttribute('display', 'none');
     this.used = seen.length;
 
     // Eyes, drawn on the surface so they turn with the solid. Small avatars get slightly larger eyes.

@@ -53,6 +53,15 @@ ok(new Set(looks.map(l => l.color)).size === 12, 'identity: colours are not vari
 ok(JSON.stringify(identityFrom('same')) === JSON.stringify(identityFrom('same')), 'identity: not stable');
 ok(ids.every(id => ['cube', 'ball'].includes(identityFrom(id, {shapes: ['cube', 'ball', 'nope']}).shape)), 'identity: pool ignored');
 ok(createAvatar({identity: 'bot-7', autoplay: false}).shape === looks[7].shape, 'identity: avatar disagrees with identityFrom');
+const pooled = createAvatar({identity: 'bot-0', pool: {shapes: ['cube', 'ball'], colors: ['red']}, autoplay: false});
+ok(ids.every(id => { pooled.update({identity: id}); return ['cube', 'ball'].includes(pooled.shape) && pooled.color === 'red'; }), 'identity: pool lost after update({identity})');
+
+// The mark: on from 48 px, off below, off on request, and always credited in the exported SVG.
+const shows = options => createAvatar({autoplay: false, ...options}).toSVG().includes('>KodaX-AI</text>');
+ok(shows({size: 48}) && shows({size: 200}) && !shows({size: 47}) && !shows({size: 200, watermark: false}), 'watermark: wrong visibility');
+ok(createAvatar({autoplay: false, size: 16, watermark: false}).toSVG().includes('<metadata>BotUI. Copyright'), 'watermark: credit missing from export');
+const marked = createAvatar({autoplay: false, size: 96}); marked.update({size: 24}); ok(!marked.toSVG().includes('</text>'), 'watermark: not hidden after shrinking');
+marked.update({size: 96, watermark: false}); ok(!marked.toSVG().includes('</text>'), 'watermark: not hidden after update');
 
 // Registry, export and the custom element.
 ok(themeNames().includes('solids') && getTheme('solids').catalog().shapes.length === SHAPES.length, 'registry');
@@ -66,6 +75,8 @@ tag.setAttribute('state', 'finished'); tag.removeAttribute('paused'); tag.setAtt
 ok(tag.avatar.state === 'finished' && tag.avatar.playing === true, 'element: attribute change not applied');
 tag.remove(); stage.append(tag); tag.setAttribute('inert', '');
 ok(tag.querySelectorAll('svg').length === 1, 'element: rebuild left extra nodes');
+tag.setAttribute('size', '96'); const before = tag.avatar.toSVG().includes('</text>'); tag.setAttribute('no-watermark', '');
+ok(before && !tag.avatar.toSVG().includes('</text>'), 'element: no-watermark not applied');
 
 const text = fails.length ? `FAIL ${fails.length} of ${checks}\n` + fails.slice(0, 40).join('\n') : `PASS ${checks} checks`;
 document.getElementById('out').textContent = text; console.log(text);

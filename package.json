@@ -1,8 +1,21 @@
 {
-  "name": "botui",
+  "name": "@kodax-ai/botui",
   "version": "0.1.0",
   "private": true,
   "description": "Animated Bot avatars for AI products. One core, one renderer per theme, no dependencies.",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "icetomoyo",
+  "homepage": "https://github.com/icetomoyo/BotUI#readme",
+  "repository": {"type": "git", "url": "git+https://github.com/icetomoyo/BotUI.git"},
+  "bugs": {"url": "https://github.com/icetomoyo/BotUI/issues"},
+  "keywords": ["avatar", "bot", "ai", "agent", "chatbot", "svg", "animation", "web-component", "kodax"],
+  "publishConfig": {"access": "public", "registry": "https://registry.npmjs.org/"},
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "pack:local": "node scripts/release.mjs --pack-only",
+    "release:dry": "node scripts/release.mjs --dry-run",
+    "release": "node scripts/release.mjs"
+  },
   "type": "module",
   "main": "./index.js",
   "types": "./index.d.ts",
@@ -10,8 +23,9 @@
     ".": {"types": "./index.d.ts", "default": "./index.js"},
     "./element": "./element.js",
     "./themes/solids": {"types": "./index.d.ts", "default": "./themes/solids/index.js"},
-    "./core": "./core/core.js"
+    "./core": "./core/core.js",
+    "./package.json": "./package.json"
   },
   "sideEffects": ["./index.js", "./element.js"],
-  "files": ["index.js", "index.d.ts", "element.js", "core", "themes/*/*.js", "themes/*/README.md"]
+  "files": ["index.js", "index.d.ts", "element.js", "core", "themes/*/*.js", "!themes/*/playground.js", "themes/*/README.md", "LICENSE", "NOTICE"]
 }

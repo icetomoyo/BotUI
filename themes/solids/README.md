@@ -7,7 +7,7 @@
 ## 用法
 
 ```js
-import {createAvatar} from 'botui/themes/solids';   // 或相对路径 ./themes/solids/index.js
+import {createAvatar} from '@kodax-ai/botui/themes/solids';   // 或相对路径 ./themes/solids/index.js
 
 const bot = createAvatar({identity: 'research-bot', size: 36});
 sidebar.append(bot.el);
@@ -17,11 +17,11 @@ bot.setState('thinking');
 不写 JS 也可以用自定义元素：
 
 ```html
-<script type="module" src="botui/element.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@kodax-ai/botui@0.1/element.js"></script>
 <bot-avatar identity="research-bot" size="36" state="thinking"></bot-avatar>
 ```
 
-元素的属性与下面的选项同名（驼峰改成短横线：`eye-color`、`max-frame-rate`）。布尔属性出现即为开：`static`、`emphasized`、`paused`、`inert`（不响应交互）、`untracked`（不跟随指针）。形象对象在 `element.avatar`。
+元素的属性与下面的选项同名（驼峰改成短横线：`eye-color`、`max-frame-rate`）。布尔属性出现即为开：`static`、`emphasized`、`paused`、`inert`（不响应交互）、`untracked`（不跟随指针）、`no-watermark`（关掉水印，仅限许可证允许的情况）。形象对象在 `element.avatar`。
 
 ## 选项
 
@@ -47,6 +47,7 @@ bot.setState('thinking');
 | `maxFrameRate` | `60` | 帧率上限 |
 | `autoplay` | `true` | `false` 时不进帧循环，由你调用 `step(dt)` |
 | `label` | – | 无障碍名称。不给则对读屏隐藏 |
+| `watermark` | `true` | 右下角的 KodaX-AI 标记，48 px 及以上才画。商业或组织内使用必须保持开启，见根目录 [LICENSE](../../LICENSE) |
 
 ## 方法
 
