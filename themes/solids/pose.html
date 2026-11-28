@@ -28,7 +28,7 @@
 // A page for judging the resting angle. It changes BASE in motion.js at run
 // time; nothing here is saved, so a chosen angle still has to be written there.
 import {createAvatar, SHAPES, BIRTH_COLORS} from './index.js';
-import {BASE} from './motion.js';
+import {BASE} from '../../core/motion.js';
 
 const grid = document.getElementById('grid'), bots = [];
 const current = {mode: 'rest', yaw: '0.3', pitch: '-0.26', state: 'idle', scheme: 'light'};

@@ -4,29 +4,25 @@
 // the solids' own; engine.js turns it into dots. A Bot keeps its solids colour and
 // eye style here, so it looks like itself in either theme.
 
-import {clamp, hash, pointer, world, join, leave, joined, prefersDark} from '../../core/core.js';
+import {clamp, pointer, world, join, leave, joined, prefersDark} from '../../core/core.js';
 import {resolveState} from '../../core/states.js';
-import {COLORS, identityFrom as solidIdentity, WATERMARK, WATERMARK_FROM, CREDIT} from '../solids/avatar.js';
-import {EYE_STYLES} from '../solids/face.js';
+import {COLORS, EYE_STYLES, bornLook, shapeFor, WATERMARK, WATERMARK_FROM, CREDIT} from '../../core/identity.js';
 import {createMatrix, matrixShapes} from './engine.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 function el(name, attrs, parent) {
   const node = document.createElementNS(NS, name);
-  for (const key in attrs) node.setAttribute(key, attrs[key]);
+  // `text` is the node's text content; everything else is an attribute.
+  for (const key in attrs) if (key === 'text') node.textContent = attrs[key]; else node.setAttribute(key, attrs[key]);
   if (parent) parent.append(node);
   return node;
 }
 
 /**
- * The look a Bot ID maps to: a tile outline, and the same colour and eye style
- * the solids give it. `pool` can limit the choice: {shapes, colors, eyes}.
+ * The look a Bot ID maps to: one of `shapes` (the tile outlines by default), and
+ * the same colour and eye style as in every theme. `pool` can limit the choice: {shapes, colors, eyes}.
  */
-export function identityFrom(identity, pool) {
-  const born = solidIdentity(identity, {colors: pool?.colors, eyes: pool?.eyes});
-  const kept = (pool?.shapes || []).filter(name => matrixShapes.includes(name)), shapes = kept.length ? kept : matrixShapes;
-  return {shape: shapes[hash(identity + '/shape') % shapes.length], color: born.color, eyes: born.eyes};
-}
+export const identityFrom = (identity, pool, shapes = matrixShapes) => ({shape: shapeFor(identity, shapes, pool), ...bornLook(identity, pool)});
 
 // How a tile shows each colour: the saturated ones bright, the neutrals as themselves.
 // A tile that would fade into the page gets an edge.
@@ -42,6 +38,10 @@ function toneOf(color, spec, dark) {
 }
 
 export class MatrixAvatar {
+  /** The host element's theme class; a theme built on this one sets its own. */
+  static className = 'botui-matrix';
+  /** The shapes this theme draws; a theme built on this one with other bodies sets its own. */
+  static shapes = matrixShapes;
   /**
    * Options as SolidAvatar's, except: `shape` is a tile outline from matrixShapes
    * (squircle, circle, hex); `signals` and `eyeColor` do not apply, the screen
@@ -50,9 +50,9 @@ export class MatrixAvatar {
   constructor(options = {}) {
     this.identity = options.identity ?? 'bot';
     this.pool = options.pool ?? null;
-    const born = identityFrom(this.identity, this.pool);
+    const born = this.identityFrom(this.identity);
     this.size = Number(options.size ?? 36);
-    this.shape = matrixShapes.includes(options.shape) ? options.shape : born.shape;
+    this.shape = this.constructor.shapes.includes(options.shape) ? options.shape : born.shape;
     this.eyes = EYE_STYLES[options.eyes] ? options.eyes : born.eyes;
     this.scheme = options.scheme ?? 'light'; this.emphasized = !!options.emphasized;
     this.state = resolveState(options.state) || 'idle'; this.progress = options.progress ?? null;
@@ -64,7 +64,7 @@ export class MatrixAvatar {
     this.paint(options.color, options.hue, born.color);
 
     this.el = document.createElement('span');
-    this.el.className = 'botui-avatar botui-matrix'; this.el.botAvatar = this; this.el.dataset.state = this.state;
+    this.el.className = 'botui-avatar ' + this.constructor.className; this.el.botAvatar = this; this.el.dataset.state = this.state;
     this.el.style.cssText = 'display:inline-block;line-height:0;vertical-align:middle;user-select:none;-webkit-user-select:none';
     this.name(options.label);
     this.svg = el('svg', {viewBox: '0 0 100 100', width: this.size, height: this.size, overflow: 'visible'}, this.el);
@@ -84,11 +84,11 @@ export class MatrixAvatar {
   update(options) {
     let rebuild = false;
     if (options.identity !== undefined && options.identity !== this.identity) {
-      this.identity = options.identity; const born = identityFrom(this.identity, this.pool);
+      this.identity = options.identity; const born = this.identityFrom(this.identity);
       Object.assign(this, {shape: born.shape, eyes: born.eyes}); this.paint(born.color); rebuild = true;
     }
     if (options.color !== undefined || options.hue !== undefined) { this.paint(options.color, options.hue, this.color); rebuild = true; }
-    if (matrixShapes.includes(options.shape) && options.shape !== this.shape) { this.shape = options.shape; rebuild = true; }
+    if (this.constructor.shapes.includes(options.shape) && options.shape !== this.shape) { this.shape = options.shape; rebuild = true; }
     if (EYE_STYLES[options.eyes] && options.eyes !== this.eyes) { this.eyes = options.eyes; rebuild = true; }
     if (options.scheme !== undefined && options.scheme !== this.scheme) { this.scheme = options.scheme; this.paint(this.color, this.spec.hue, this.color); rebuild = true; }
     for (const key of ['track', 'playing', 'maxFrameRate', 'watermark']) if (options[key] !== undefined) this[key] = options[key];
@@ -151,6 +151,7 @@ export class MatrixAvatar {
   settle() { this.draw(this.model.settle()); this.settled = true; }
 
   // ---- internals ----
+  identityFrom(identity) { return identityFrom(identity, this.pool, this.constructor.shapes); }
   name(label) {
     if (label) { this.el.setAttribute('role', 'img'); this.el.setAttribute('aria-label', label); this.el.removeAttribute('aria-hidden'); }
     else { this.el.removeAttribute('role'); this.el.removeAttribute('aria-label'); this.el.setAttribute('aria-hidden', 'true'); }
@@ -168,11 +169,15 @@ export class MatrixAvatar {
     if (this.watermark !== false && this.size >= WATERMARK_FROM) { this.markNode.setAttribute('font-size', (clamp(this.size * 0.075, 5.5, 10) * 100 / this.size).toFixed(2)); this.markNode.removeAttribute('display'); }
     else this.markNode.setAttribute('display', 'none');
   }
+  /** The model behind the drawing; a theme built on this one returns its own. */
+  createModel(options) { return createMatrix(options); }
   /** A fresh model and fresh nodes for the current look. The state carries over; the pose starts at rest. */
   build() {
-    this.model = createMatrix({identity: this.identity, ...this.tone, shape: this.shape, eyes: this.eyes, state: this.state, progress: this.progress, size: this.size, emphasized: this.emphasized});
+    this.model = this.createModel({identity: this.identity, ...this.tone, shape: this.shape, eyes: this.eyes, state: this.state, progress: this.progress, size: this.size, emphasized: this.emphasized});
     for (const layer of Object.values(this.layers)) layer.replaceChildren();
-    this.nodes = this.model.layout.map(({layer, tag, attrs}) => el(tag, attrs, this.layers[layer]));
+    // A layout entry may name an earlier entry as its `parent` (a gradient's stops, a clip's path).
+    const made = new Map();
+    this.nodes = this.model.layout.map(entry => { const node = el(entry.tag, entry.attrs, entry.parent ? made.get(entry.parent) : this.layers[entry.layer]); made.set(entry, node); return node; });
     this.seen = this.nodes.map(() => ({}));
     this.el.dataset.shape = this.shape;
     this.marked();
@@ -182,7 +187,7 @@ export class MatrixAvatar {
     this.layers.tile.setAttribute('transform', transform);
     nodes.forEach((attrs, i) => {
       const seen = this.seen[i];
-      for (const name in attrs) if (seen[name] !== attrs[name]) { seen[name] = attrs[name]; this.nodes[i].setAttribute(name, attrs[name]); }
+      for (const name in attrs) if (seen[name] !== attrs[name]) { seen[name] = attrs[name]; if (name === 'text') this.nodes[i].textContent = attrs[name]; else this.nodes[i].setAttribute(name, attrs[name]); }
     });
   }
   listen() {

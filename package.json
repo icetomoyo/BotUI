@@ -24,9 +24,16 @@
     "./element": "./element.js",
     "./themes/solids": {"types": "./index.d.ts", "default": "./themes/solids/index.js"},
     "./themes/matrix": {"types": "./themes/matrix/index.d.ts", "default": "./themes/matrix/index.js"},
+    "./themes/dots": {"types": "./themes/dots/index.d.ts", "default": "./themes/dots/index.js"},
+    "./themes/kaomoji": {"types": "./themes/kaomoji/index.d.ts", "default": "./themes/kaomoji/index.js"},
+    "./themes/caret": {"types": "./themes/caret/index.d.ts", "default": "./themes/caret/index.js"},
+    "./themes/orb": {"types": "./themes/orb/index.d.ts", "default": "./themes/orb/index.js"},
+    "./themes/liquid": {"types": "./themes/liquid/index.d.ts", "default": "./themes/liquid/index.js"},
+    "./themes/critter": {"types": "./themes/critter/index.d.ts", "default": "./themes/critter/index.js"},
+    "./themes/doodle": {"types": "./themes/doodle/index.d.ts", "default": "./themes/doodle/index.js"},
     "./core": "./core/core.js",
     "./package.json": "./package.json"
   },
-  "sideEffects": ["./index.js", "./element.js"],
-  "files": ["index.js", "index.d.ts", "element.js", "core", "themes/*/*.js", "themes/*/*.d.ts", "!themes/*/playground.js", "themes/*/README.md", "LICENSE", "NOTICE"]
+  "sideEffects": ["./index.js", "./element.js", "./core/core.js", "./themes/*/index.js"],
+  "files": ["index.js", "index.d.ts", "element.js", "core", "themes/*/*.js", "themes/*/*.d.ts", "!themes/*/playground.js", "themes/*/README.md", "docs/usage.md", "LICENSE", "NOTICE"]
 }

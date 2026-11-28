@@ -14,7 +14,7 @@ sidebar.append(bot.el);
 bot.setState('thinking');
 ```
 
-从总入口用：`createAvatar({theme: 'matrix', ...})`（不写 `theme` 时是默认的立体家族）。自定义元素：`<bot-avatar theme="matrix" identity="research-bot"></bot-avatar>`。
+从总入口用：先 `import '@kodax-ai/botui/themes/matrix'`，再 `createAvatar({theme: 'matrix', ...})`（不写 `theme` 时是默认的立体家族）。自定义元素：同样先加载主题脚本，再写 `<bot-avatar theme="matrix" identity="research-bot"></bot-avatar>`。
 
 ## 与立体家族的差别
 
@@ -30,7 +30,7 @@ bot.setState('thinking');
 | 转身 | 小角度时脸在屏上平移；转过约四分之一圈像卡片一样翻面，背面不显示脸 |
 | 压扁 | 不到立体家族的三分之一。屏幕是硬的，阻塞和按住靠下沉、闭眼、点变暗来表现 |
 
-动作和姿态表直接用立体家族的（`../solids/motion.js`），两个主题动起来节奏一致。
+动作和姿态表与立体家族共用 `core/motion.js`，所有主题动起来节奏一致。
 
 ## 纯模型
 
@@ -44,3 +44,5 @@ bot.setState('thinking');
 | `avatar.js` | `MatrixAvatar`：DOM、交互、视线、水印 |
 | `engine.js` | 纯模型：外形、点阵表情、屏幕动画、周边记号和粒子 |
 | `playground.html` | 试玩页（与立体家族共用 `../solids/playground.js`） |
+
+活点、字符脸、光标、光晕、液面、像素生物、手绘这七个主题都建在点阵上：继承 `Matrix` 和 `MatrixAvatar`，按需重写 `tileLayout` / `drawTile`（身体）、`faceLayout` / `drawFace`（脸）、`static shapes`（外形表）和 `createModel`。模型节点可以带 `parent` 嵌套（用于 `defs`、`clipPath`、渐变），名为 `text` 的属性是文本内容。改这里的公共部分时，所有主题一起跑 `tests/check.html`。

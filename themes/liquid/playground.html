@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotUI · 液面</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif; background: #f4f3f0; color: #2b2b2b; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 400px 1fr; gap: 24px; align-items: start; }
+  h1 { font-size: 20px; margin: 0 0 2px; } h1 small { font-weight: 400; color: #888; font-size: 13px; margin-left: 8px; }
+  header { grid-column: 1 / -1; } header p { margin: 0; color: #666; }
+  .panel { background: #fff; border-radius: 14px; padding: 16px; }
+  .left { position: sticky; top: 16px; display: grid; gap: 12px; }
+  .stage { height: 300px; display: grid; place-items: center; border-radius: 10px; background: radial-gradient(circle at 50% 40%, #fff, #eeece7); }
+  .name { text-align: center; color: #666; margin-top: 6px; }
+  .sizes { display: flex; align-items: flex-end; justify-content: space-around; padding: 10px 0 0; }
+  .sizes figure { margin: 0; text-align: center; color: #999; font-size: 11px; }
+  .dark { background: #1d1c22; border-radius: 10px; display: flex; justify-content: space-around; align-items: center; padding: 14px; }
+  .label { font-size: 12px; color: #888; margin: 10px 0 4px; } .label:first-child { margin-top: 0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 5px; }
+  button { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid #dcd9d2; border-radius: 999px; background: #fff; cursor: pointer; color: inherit; }
+  button:hover { border-color: #999; } button[aria-pressed=true] { background: #2b2b2b; color: #fff; border-color: #2b2b2b; }
+  .swatch { width: 24px; height: 24px; padding: 0; } .swatch[aria-pressed=true] { outline: 2px solid #2b2b2b; outline-offset: 2px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+  .gallery figure { margin: 0; padding: 12px 0 4px; text-align: center; border-radius: 10px; font-size: 12px; color: #666; cursor: pointer; border: 1px solid transparent; }
+  .gallery figure:hover { background: #f6f5f1; } .gallery figure[aria-current=true] { border-color: #2b2b2b; background: #f6f5f1; }
+  .cast { display: flex; flex-wrap: wrap; gap: 14px; } .cast figure { margin: 0; text-align: center; font-size: 11px; color: #777; width: 76px; }
+  .group { display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; } .tag { flex: none; width: 76px; font-size: 12px; color: #888; }
+  input[type=range] { width: 220px; vertical-align: middle; }
+  .hint { color: #888; font-size: 12px; margin: 8px 0 0; }
+  input[type=text] { font: inherit; padding: 5px 10px; border: 1px solid #dcd9d2; border-radius: 8px; width: 100%; }
+</style>
+<body>
+<main>
+  <header>
+    <h1>液面<small>BotUI · themes/liquid</small></h1>
+    <p>方块是一只玻璃杯，装着 Bot 颜色的液体。没有眼睛，液面就是脸：开心时两边往上翘，难过时往下垂，生气时沸腾，睡着时又平又低。杯子倾斜时液面保持水平，跳起或转圈时会晃。工作时冒泡，进度就是装了多满。拖它转圈看液体晃动。</p>
+  </header>
+  <div class="left">
+    <div class="panel">
+      <div class="stage" id="stage"></div>
+      <div class="name" id="name"></div>
+      <div class="sizes" id="sizes"></div>
+      <div class="label">深色背景</div>
+      <div class="dark" id="dark"></div>
+    </div>
+    <div class="panel">
+      <div class="label">打字时它会看着输入框，每个按键点一下头</div>
+      <input type="text" id="typing" placeholder="在这里打字试试">
+    </div>
+  </div>
+  <div style="display:grid;gap:12px">
+    <div class="panel">
+      <div class="label">状态（持续）</div><div id="states"></div>
+      <div class="label">进度（0–100%，拖动即切到“进度”状态）</div><input type="range" id="progress" min="0" max="100" value="40">
+      <div class="label">动作（一次性，叠加在状态上）</div><div class="bar" id="gestures"></div>
+      <div class="label">戳一下 poke</div><div class="bar" id="pokes"></div>
+      <div class="label">眼神（保持 2.5 秒）</div><div class="bar" id="exprs"></div>
+      <div class="label">视线</div><div class="bar" id="looks"></div>
+      <div class="label">颜色（前 12 个由 ID 自动分配，后 4 个中性色需指定）</div><div class="bar" id="hues"></div>
+      <div class="label">眼型</div><div class="bar" id="eyes"></div>
+      <div class="label">开关（深色 = 已打开，再点一次关闭）</div><div class="bar" id="modes"></div>
+    </div>
+    <div class="panel" id="shapes"></div>
+    <div class="panel">
+      <div class="label">由 Bot ID 自动决定的形象（同一个 ID 永远是同一个样子）</div>
+      <div class="cast" id="cast"></div>
+    </div>
+  </div>
+</main>
+<script type="module" src="../solids/playground.js"></script>
+</body>
+</html>

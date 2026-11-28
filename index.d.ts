@@ -100,6 +100,8 @@ export interface Theme {
 
 export function createAvatar(options?: AvatarOptions): Avatar;
 export function registerTheme(theme: Theme): Theme;
+/** Make a registered theme the default for createAvatar without `theme`. Returns the default's name. */
+export function setDefaultTheme(name: string): string | null;
 export function getTheme(name: string): Theme | null;
 export function themeNames(): string[];
 /** Make every avatar look at a client-space point, or pass null to stop. */

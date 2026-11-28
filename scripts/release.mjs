@@ -57,10 +57,11 @@ const REGISTRY = 'https://registry.npmjs.org/';
 const EXPECTED_NAME = '@kodax-ai/botui';
 
 // What a consumer must get, and what must never leave the repo.
-const REQUIRED = ['package.json', 'README.md', 'LICENSE', 'NOTICE', 'index.js', 'index.d.ts', 'element.js', 'core/core.js', 'core/registry.js', 'core/states.js', 'themes/solids/index.js'];
-const FORBIDDEN = [/^tests\//, /^avatar-lab\//, /^docs\//, /^scripts\//, /\/shots\//, /\.html$/, /\.png$/, /playground/, /^HANDOFF\.md$/, /\.cmd$/];
+const REQUIRED = ['package.json', 'README.md', 'LICENSE', 'NOTICE', 'index.js', 'index.d.ts', 'element.js', 'core/core.js', 'core/registry.js', 'core/states.js', 'themes/solids/index.js', 'docs/usage.md'];
+const FORBIDDEN = [/^tests\//, /^avatar-lab\//, /^docs\/(?!usage\.md$)/, /^scripts\//, /\/shots\//, /\.html$/, /\.png$/, /playground/, /^HANDOFF\.md$/, /\.cmd$/];
 // Imported by name in Node to prove exports resolve. element.js needs a DOM, so it is only checked for presence.
-const NODE_IMPORTS = ['', '/themes/solids', '/core'];
+const THEMES = ['solids', 'matrix', 'dots', 'kaomoji', 'caret', 'orb', 'liquid', 'critter', 'doodle'];
+const NODE_IMPORTS = ['', ...THEMES.map(name => '/themes/' + name), '/core'];
 const BUMPS = ['major', 'minor', 'patch', 'premajor', 'preminor', 'prepatch', 'prerelease'];
 const STAGES = ['alpha', 'beta', 'rc'];
 const LEVELS = ['patch', 'minor', 'major'];

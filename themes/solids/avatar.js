@@ -7,8 +7,9 @@
 import {TAU, ease, clamp, smooth, bump, hash, random, pointer, world, join, leave, joined, prefersDark} from '../../core/core.js';
 import {STATES, resolveState} from '../../core/states.js';
 import {solid, SHAPES} from './geometry.js';
-import {EYE_STYLES, EXPRESSIONS, eyeShape} from './face.js';
-import {REST, POSES, GESTURES, FIDGETS} from './motion.js';
+import {EXPRESSIONS, eyeShape} from './face.js';
+import {REST, POSES, GESTURES, FIDGETS} from '../../core/motion.js';
+import {COLORS, HUES, EYE_STYLES, bornLook, pick, WATERMARK, WATERMARK_FROM, CREDIT} from '../../core/identity.js';
 import {SYMBOLS} from './symbols.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -17,21 +18,7 @@ const CY = 50, UNIT = 23, PERSPECTIVE = 0.07, GROUND = 90, RING = 42;
 const STAR = 'M0,-1L.26,-.26L1,0L.26,.26L0,1L-.26,.26L-1,0L-.26,-.26Z';
 const HEART = 'M0,1C-1.3,0 -1.1,-1 -.5,-1C-.2,-1 0,-.8 0,-.6C0,-.8 .2,-1 .5,-1C1.1,-1 1.3,0 0,1Z';
 
-/**
- * Body colours. `chroma`, `base` and `span` default to a saturated mid tone; `eye`
- * overrides the eye colour; `dark` holds what changes on a dark background
- * (without it the colour is simply a little lighter there).
- */
-export const COLORS = {
-  red: {hue: 25}, orange: {hue: 55}, amber: {hue: 85}, lime: {hue: 120}, green: {hue: 150}, teal: {hue: 175},
-  cyan: {hue: 200}, sky: {hue: 235}, blue: {hue: 265}, violet: {hue: 290}, magenta: {hue: 330}, pink: {hue: 0, chroma: 0.13, base: 0.68},
-  brown: {hue: 60, chroma: 0.06, base: 0.5, dark: {base: 0.58}}, gray: {hue: 260, chroma: 0.012, base: 0.58, dark: {base: 0.67}},
-  black: {hue: 260, chroma: 0.012, base: 0.3, span: 0.15, dark: {base: 0.45, span: 0.17, chroma: 0.02}},
-  white: {hue: 260, chroma: 0.006, base: 0.83, span: 0.13, eye: 'oklch(0.3 0.03 260)', dark: {}},
-};
-/** The colours a Bot ID can be born with: the twelve saturated ones. */
-export const BIRTH_COLORS = Object.keys(COLORS).slice(0, 12);
-export const HUES = BIRTH_COLORS.map(name => COLORS[name].hue);
+export {COLORS, BIRTH_COLORS, HUES, WATERMARK, WATERMARK_FROM, CREDIT} from '../../core/identity.js';
 
 // Glyphs shown beside the head. `d` is stroked, `dot` is a filled circle [x, y, r].
 const MARKS = {
@@ -63,14 +50,9 @@ function el(name, attrs, parent) {
  * limit the choice: {shapes, colors, eyes}, each a list of names.
  */
 export function identityFrom(identity, pool) {
-  const h = hash(identity), pick = (given, test, all) => { const kept = (given || []).filter(test); return kept.length ? kept : all; };
-  const shapes = pick(pool?.shapes, known, SHAPES.map(s => s.name)), colors = pick(pool?.colors, name => COLORS[name], BIRTH_COLORS), eyes = pick(pool?.eyes, name => EYE_STYLES[name], Object.keys(EYE_STYLES));
-  return {shape: shapes[h % shapes.length], color: colors[(h >>> 8) % colors.length], eyes: eyes[(h >>> 16) % eyes.length]};
+  const shapes = pick(pool?.shapes, known, SHAPES.map(s => s.name));
+  return {shape: shapes[hash(identity) % shapes.length], ...bornLook(identity, pool)};
 }
-
-// Attribution carried by every avatar: invisibly in the SVG, and as a visible mark from WATERMARK_FROM pixels up.
-export const WATERMARK = 'KodaX-AI', WATERMARK_FROM = 48;
-export const CREDIT = 'BotUI. Copyright (c) 2026 Wei Zhang (icetomoyo) / KodaX-AI. KodaX-AI BotUI License 1.0. https://github.com/icetomoyo/BotUI';
 
 export class SolidAvatar {
   /**

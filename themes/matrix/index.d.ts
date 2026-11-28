@@ -24,7 +24,8 @@ export interface MatrixTone { hue: number; chroma?: number; light?: number; dots
 export interface MatrixFrame { transform: string; nodes: Record<string, string | number>[]; }
 export interface MatrixModel {
   readonly state: StateName;
-  readonly layout: {layer: 'back' | 'tile' | 'front'; tag: string; attrs: Record<string, string | number>}[];
+  /** Nodes to build, in order. `parent` nests a node in an earlier entry (defs, clipPath, gradients); an attr named `text` is the text content. */
+  readonly layout: {layer: 'back' | 'tile' | 'front'; tag: string; attrs: Record<string, string | number>; parent?: object | null}[];
   step(dt: number, input?: {look?: {x: number; y: number} | null; hover?: boolean; press?: boolean; dragging?: boolean}): MatrixFrame;
   settle(): MatrixFrame;
   render(dt: number | null): MatrixFrame;

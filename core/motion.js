@@ -1,4 +1,4 @@
-// How the solids act out each state, and the one-shot gestures.
+// How every theme acts out each state, and the one-shot gestures. Drawn first for the solids.
 //
 // A pose is `(avatar, t, look) => targets`, returning only what differs from
 // REST. `look` is where the avatar's attention is, each axis about -1..1.
@@ -8,7 +8,7 @@
 // mark (a glyph beside the head); ring ('progress' or 'spin'); bars (sound
 // bars); still (no blinking).
 
-import {TAU, smooth, bump} from '../../core/core.js';
+import {TAU, smooth, bump} from './core.js';
 
 // The resting turn and tilt every pose is built on. A page may change it to try other angles.
 export const BASE = {yaw: 0.3, pitch: -0.26};

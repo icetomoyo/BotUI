@@ -65,8 +65,17 @@ export async function runCheck() {
   }
 }
 
+/** The package entry must load the default theme only; every other theme arrives when imported. */
+export async function checkEntry() {
+  const {themeNames, createAvatar, getTheme} = await import('../index.js');
+  const names = themeNames();
+  if (names.length !== 1 || names[0] !== 'solids') throw new Error('The package entry loaded more than the default theme: ' + names.join(', '));
+  if (!getTheme('solids') || typeof createAvatar !== 'function') throw new Error('The package entry did not register the solids');
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
+    await checkEntry();
     const {ok, text} = await runCheck();
     console.log(text);
     process.exit(ok ? 0 : 1);

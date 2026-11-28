@@ -5,17 +5,19 @@
 //   sidebar.append(bot.el);
 //   bot.setState('thinking');
 //
-// Themes: solids (the default) and matrix; pick one with createAvatar({theme: 'matrix'}).
-// To ship a single theme, import it directly: '@kodax-ai/botui/themes/solids'.
+// This entry brings only the default theme, the solids. Every other theme is
+// loaded by importing it, which also registers it here by name:
+//
+//   import '@kodax-ai/botui/themes/dots';
+//   createAvatar({theme: 'dots', identity: 'research-bot'});
+//
+// So a page only carries the themes it imports, however many there are.
 
-import {registerTheme} from './core/registry.js';
-import {theme as solids} from './themes/solids/index.js';
-import {theme as matrix} from './themes/matrix/index.js';
+import {setDefaultTheme} from './core/registry.js';
+import './themes/solids/index.js';
 
-// The first one registered is the default.
-registerTheme(solids);
-registerTheme(matrix);
+setDefaultTheme('solids');
 
-export {createAvatar, registerTheme, getTheme, themeNames} from './core/registry.js';
+export {createAvatar, registerTheme, setDefaultTheme, getTheme, themeNames} from './core/registry.js';
 export {STATES, STATE_GROUPS, ALIASES, resolveState} from './core/states.js';
 export {setAttention} from './core/core.js';

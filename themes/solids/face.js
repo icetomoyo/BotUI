@@ -8,12 +8,8 @@
 
 const TAU = Math.PI * 2;
 
-/** The neutral eye a Bot is born with. `gap` is half the distance between eyes. */
-export const EYE_STYLES = {
-  bar: {h: 0.2, w: 0.3, gap: 0.4},
-  dot: {h: 0.03, w: 0.42, gap: 0.42},
-  tall: {h: 0.27, w: 0.2, gap: 0.34},
-};
+// The neutral eye a Bot is born with lives in core/identity.js, shared by every theme.
+export {EYE_STYLES} from '../../core/identity.js';
 
 const loop = (n, fn) => Array.from({length: n + 1}, (_, i) => fn(i / n * TAU));
 const mirror = (side, pts) => pts.map(([x, y]) => [-side * x, y]);

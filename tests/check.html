@@ -12,6 +12,13 @@
 import {createAvatar, themeNames, getTheme, STATES, ALIASES} from '../index.js';
 import {SHAPES, COLORS, EYE_STYLES, EXPRESSIONS, GESTURES, identityFrom} from '../themes/solids/index.js';
 import {matrixShapes, identityFrom as matrixIdentity} from '../themes/matrix/index.js';
+import '../themes/dots/index.js';
+import '../themes/kaomoji/index.js';
+import '../themes/caret/index.js';
+import '../themes/orb/index.js';
+import '../themes/liquid/index.js';
+import '../themes/critter/index.js';
+import '../themes/doodle/index.js';
 import '../element.js';
 
 const stage = document.getElementById('stage'), fails = [];
@@ -79,33 +86,37 @@ ok(tag.querySelectorAll('svg').length === 1, 'element: rebuild left extra nodes'
 tag.setAttribute('size', '96'); const before = tag.avatar.toSVG().includes('</text>'); tag.setAttribute('no-watermark', '');
 ok(before && !tag.avatar.toSVG().includes('</text>'), 'element: no-watermark not applied');
 
-// The matrix theme: the same runs, through the registry.
-const M = {theme: 'matrix'};
-for (const s of matrixShapes) for (const size of [16, 36, 220]) run({...M, shape: s, size}, 1, `matrix shape ${s} @${size}`);
-for (const state in STATES) for (const tick of [1 / 60, 0.1]) run({...M}, 4, `matrix state ${state} tick ${tick.toFixed(3)}`, a => a.setState(state), tick);
-for (const state in STATES) run({...M, state, static: true}, 0.1, `matrix static ${state}`, a => a.settle());
-for (const name in GESTURES) run({...M}, GESTURES[name].dur + 1, `matrix gesture ${name}`, a => a.play(name));
-for (const name in EXPRESSIONS) for (const eyes in EYE_STYLES) run({...M, eyes}, 0.6, `matrix expression ${name}/${eyes}`, a => a.express(name, 5000));
-for (const color in COLORS) for (const scheme of ['light', 'dark', 'auto']) run({...M, color, scheme}, 0.2, `matrix colour ${color}/${scheme}`);
-run({...M, hue: 123, emphasized: true, progress: 0.4, state: 'progress', label: 'Bot'}, 1, 'matrix options');
-run({...M, shape: 'cube', color: 'no-such-colour', eyes: 'nope', state: 'nope', hue: 'x'}, 0.5, 'matrix unknown names fall back');
-run({...M}, 6, 'matrix pokes', a => { a.poke('spin', {turns: 6}); a.poke('bounce'); a.poke(); a.poke('nope'); a.play('nope'); a.express('nope'); });
-run({...M}, 3, 'matrix api', a => { a.look({x: 1, y: -1}); a.look(null); a.gaze({x: 10, y: 10}); a.lookAt(5, 5); a.blink(); a.nudge(); a.setExpression('angry', {duration: 300}); a.restart(); a.suspend(); a.resume(); });
-run({...M}, 3, 'matrix updates', a => { a.update({shape: 'hex', color: 'white', eyes: 'dot', size: 80, state: 'waiting', scheme: 'dark', emphasized: true, label: 'x', identity: 'other', progress: 0.5}); a.update({hue: 40, label: ''}); a.update({state: 'thinking'}); });
-run({...M}, 30, 'matrix long idle with fidgets');
+// The tile themes (matrix, and the ones built on it): the same runs, through the registry.
+const TILES = ['matrix', 'dots', 'kaomoji', 'caret', 'orb', 'liquid', 'critter', 'doodle'];
+for (const theme of TILES) {
+  const M = {theme}, T = theme, shapes = getTheme(theme)?.catalog().shapes.map(s => s.name ?? s) || [];
+  for (const s of shapes) for (const size of [16, 36, 220]) run({...M, shape: s, size}, 1, `${T} shape ${s} @${size}`);
+  for (const state in STATES) for (const tick of [1 / 60, 0.1]) run({...M}, 4, `${T} state ${state} tick ${tick.toFixed(3)}`, a => a.setState(state), tick);
+  for (const state in STATES) run({...M, state, static: true}, 0.1, `${T} static ${state}`, a => a.settle());
+  for (const name in GESTURES) run({...M}, GESTURES[name].dur + 1, `${T} gesture ${name}`, a => a.play(name));
+  for (const name in EXPRESSIONS) for (const eyes in EYE_STYLES) for (const size of [24, 96]) run({...M, eyes, size}, 0.6, `${T} expression ${name}/${eyes}@${size}`, a => a.express(name, 5000));
+  for (const color in COLORS) for (const scheme of ['light', 'dark', 'auto']) run({...M, color, scheme}, 0.2, `${T} colour ${color}/${scheme}`);
+  run({...M, hue: 123, emphasized: true, progress: 0.4, state: 'progress', label: 'Bot'}, 1, `${T} options`);
+  run({...M, shape: 'cube', color: 'no-such-colour', eyes: 'nope', state: 'nope', hue: 'x'}, 0.5, `${T} unknown names fall back`);
+  run({...M}, 6, `${T} pokes`, a => { a.poke('spin', {turns: 6}); a.poke('bounce'); a.poke(); a.poke('nope'); a.play('nope'); a.express('nope'); });
+  run({...M}, 3, `${T} api`, a => { a.look({x: 1, y: -1}); a.look(null); a.gaze({x: 10, y: 10}); a.lookAt(5, 5); a.blink(); a.nudge(); a.setExpression('angry', {duration: 300}); a.restart(); a.suspend(); a.resume(); });
+  run({...M}, 3, `${T} updates`, a => { a.update({shape: 'hex', color: 'white', eyes: 'dot', size: 80, state: 'waiting', scheme: 'dark', emphasized: true, label: 'x', identity: 'other', progress: 0.5}); a.update({hue: 40, label: ''}); a.update({state: 'thinking'}); });
+  run({...M}, 30, `${T} long idle with fidgets`);
+  const showsT = options => createAvatar({...M, autoplay: false, ...options}).toSVG();
+  ok(showsT({size: 48}).includes('>KodaX-AI</text>') && !showsT({size: 47}).includes('>KodaX-AI</text>') && !showsT({size: 200, watermark: false}).includes('>KodaX-AI</text>') && showsT({size: 16}).includes('<metadata>BotUI. Copyright'), `${T} watermark`);
+  ok(shapes.length >= 3 && createAvatar({...M, autoplay: false}).el.classList.contains('botui-' + theme), `${T} registry`);
+  const tagT = document.createElement('bot-avatar');
+  tagT.setAttribute('theme', theme); tagT.setAttribute('state', 'thinking'); stage.append(tagT);
+  ok(tagT.avatar?.el.classList.contains('botui-' + theme) && tagT.avatar.state === 'thinking', `${T} element`);
+  tagT.removeAttribute('theme'); ok(tagT.avatar.el.classList.contains('botui-solid'), `${T} element: theme switch`);
+  tagT.remove();
+}
 const tiles = ids.map(id => matrixIdentity(id));
 ok(ids.every((id, i) => tiles[i].color === looks[i].color && tiles[i].eyes === looks[i].eyes), 'matrix identity: colour or eyes differ from the solids');
 ok(new Set(tiles.map(l => l.shape)).size === 3 && ids.every(id => matrixIdentity(id, {shapes: ['hex', 'cube']}).shape === 'hex'), 'matrix identity: shapes or pool');
-const tile = createAvatar({...M, identity: 'bot-7', autoplay: false});
-ok(tile.shape === tiles[7].shape && tile.color === looks[7].color && tile.el.classList.contains('botui-matrix'), 'matrix identity: avatar disagrees with identityFrom');
-const showsM = options => createAvatar({...M, autoplay: false, ...options}).toSVG();
-ok(showsM({size: 48}).includes('>KodaX-AI</text>') && !showsM({size: 47}).includes('</text>') && !showsM({size: 200, watermark: false}).includes('</text>') && showsM({size: 16}).includes('<metadata>BotUI. Copyright'), 'matrix watermark');
-ok(themeNames()[0] === 'solids' && getTheme('matrix')?.catalog().shapes.length === 3, 'matrix registry');
-const mtag = document.createElement('bot-avatar');
-mtag.setAttribute('theme', 'matrix'); mtag.setAttribute('state', 'thinking'); stage.append(mtag);
-ok(mtag.avatar?.el.classList.contains('botui-matrix') && mtag.avatar.state === 'thinking', 'matrix element');
-mtag.removeAttribute('theme'); ok(mtag.avatar.el.classList.contains('botui-solid') || !mtag.avatar.el.classList.contains('botui-matrix'), 'matrix element: theme switch');
-mtag.remove();
+const tile = createAvatar({theme: 'dots', identity: 'bot-7', autoplay: false});
+ok(tile.shape === tiles[7].shape && tile.color === looks[7].color && tile.el.classList.contains('botui-dots'), 'tile identity: avatar disagrees with identityFrom');
+ok(themeNames()[0] === 'solids' && TILES.every(name => themeNames().includes(name)), 'registry: solids is the default');
 
 const text = fails.length ? `FAIL ${fails.length} of ${checks}\n` + fails.slice(0, 40).join('\n') : `PASS ${checks} checks`;
 document.getElementById('out').textContent = text; console.log(text);

@@ -1,7 +1,7 @@
 // The matrix theme's model: a 5x5 dot screen on a coloured tile.
 //
 // It acts out the same states and gestures as the solids. The pose and gesture
-// tables are the solids' own (../solids/motion.js); this file draws them flat.
+// tables are shared by every theme (core/motion.js); this file draws them flat.
 // Turning slides the face across the screen and, past about a quarter turn,
 // flips the tile like a card. Expressions are dot patterns. Signal states, and
 // the matrix's own thinking, streaming and finished, play on the screen. Marks,
@@ -14,7 +14,7 @@
 // attributes, so the same Bot and the same inputs always give the same frames.
 // First drawn by RSIBot (ui/bot-avatar/engine.js), moved here on 2026-11-28.
 
-import {REST, POSES, GESTURES, FIDGETS} from '../solids/motion.js';
+import {REST, POSES, GESTURES, FIDGETS} from '../../core/motion.js';
 import {resolveState} from '../../core/states.js';
 import {TAU, ease, clamp, bump, hash, random} from '../../core/core.js';
 
@@ -54,6 +54,13 @@ const OUTLINES = {
   hex: () => polygonPath(6, 41, 7),
 };
 export const matrixShapes = Object.freeze(Object.keys(OUTLINES));
+/** The tile outlines, in the same form as the solids' SHAPES. */
+export const SHAPES = [
+  {name: 'squircle', zh: '圆角方', group: 'tile'},
+  {name: 'circle', zh: '圆', group: 'tile'},
+  {name: 'hex', zh: '六边形', group: 'tile'},
+];
+export const GROUPS = {tile: '屏幕外形'};
 export const matrixShapeForId = identity => matrixShapes[hash(identity + '/shape') % matrixShapes.length];
 
 /**
@@ -175,9 +182,11 @@ const ZERO = {yaw: 0, pitch: 0, roll: 0, sy: 0, lift: 0, scale: 0, gx: 0, gy: 0}
 // Small turns barely narrow the tile; real turn-arounds pass through edge-on to the back.
 const turnOf = angle => { const a = abs(angle); return sign(angle) * (a < KNEE ? a * SOFT : KNEE * SOFT + (a - KNEE) * (Math.PI - KNEE * SOFT) / (Math.PI - KNEE)); };
 
-class Matrix {
+export class Matrix {
+  /** The shapes the model can draw; a theme with other bodies sets its own. */
+  static shapes = matrixShapes;
   constructor({identity = 'bot', hue, chroma, light, dots, edge, shape, eyes = 'tall', state = 'idle', progress = null, size = 36, emphasized = false}) {
-    if (!OUTLINES[shape]) throw new TypeError('Unknown matrix shape: ' + shape);
+    if (!this.constructor.shapes.includes(shape)) throw new TypeError('Unknown shape: ' + shape);
     if (!Number.isFinite(hue)) throw new TypeError('Matrix hue must be a number');
     if (!EYE[eyes]) throw new TypeError('Unknown eye style: ' + eyes);
     Object.assign(this, {identity, tone: {hue, chroma, light, dots, edge}, shape, eyes, size, emphasized: !!emphasized, progress});
@@ -193,12 +202,12 @@ class Matrix {
     this.aura = {orbit: 0, mark: 0, stars: 0, emph: 0}; this.markName = 'ask';
     this.hover = false; this.press = false; this.dragging = false;
     this.level = new Float32Array(25);
-    const ink = paint(this.tone), node = (layer, tag, attrs = {}) => ({layer, tag, attrs});
+    const ink = paint(this.tone), node = (layer, tag, attrs = {}, parent = null) => ({layer, tag, attrs, parent});
     // Nodes in drawing order. `tile` nodes move with the tile; the rest are placed in the frame.
     this.layout = [
       node('back', 'circle', {cx: 50, cy: 50, fill: 'none', display: 'none'}),
-      node('tile', 'path', {d: OUTLINES[shape](), fill: ink.body, stroke: ink.edge, 'stroke-width': 1.6}),
-      ...Array.from({length: 25}, (_, i) => node('tile', 'circle', {cx: 50 + (i % 5 - 2) * CELL, cy: 50 + (floor(i / 5) - 2) * CELL, fill: ink.dark})),
+      ...this.tileLayout(ink, node),
+      ...this.faceLayout(ink, node),
       ...Array.from({length: 3}, () => node('front', 'circle', {display: 'none'})),
       ...Array.from({length: 3}, () => node('front', 'path', {d: GLYPHS.star, display: 'none'})),
       node('front', 'circle', {r: 12.5, display: 'none'}),
@@ -320,7 +329,7 @@ class Matrix {
     const pressed = this.press && !this.dragging;
     this.forced = !!(this.override || this.dizzy > 0 || acted || pressed);
     const expr = this.override?.name || (this.dizzy > 0 && 'dizzy') || acted || (pressed && 'squint') || (this.hover && want.expr === 'neutral' ? 'wide' : want.expr);
-    if (expr !== this.shown && p.open < 0.2) this.shown = expr;
+    if (expr !== this.shown && (this.morphs || p.open < 0.2)) this.shown = expr;
     if ((this.blinkIn -= dt) < 0) { this.blinkFor = want.still ? 0 : 0.13; this.blinkIn = this.rng() < 0.2 ? 0.3 : 2 + this.rng() * 3.5; }
     this.blinkFor = max(0, this.blinkFor - dt);
     p.open = ease(p.open, expr !== this.shown || this.blinkFor > 0 ? 0 : 1, dt, 32);
@@ -356,17 +365,19 @@ class Matrix {
     return this.render(null);
   }
 
-  // ---- drawing ----
-  /** The current frame. dt null jumps the dots straight to their levels. */
-  render(dt) {
-    const p = this.p, g = this.g, ink = paint(this.tone, 0.7 + 0.3 * p.sat), dim = 0.45 + 0.55 * p.sat;
-    const yaw = wrap(p.yaw + g.yaw - REST.yaw), pitch = wrap(p.pitch + g.pitch - REST.pitch);
-    const fx = cos(turnOf(yaw)), fy = cos(turnOf(pitch)), facing = fx > 0.2 && fy > 0.2;
-    // Under a third of the solids' squash and half their lean: a screen is rigid. Slumped poses
-    // (blocked, pressed) read from the sinking, the closed eyes and the dimmed dots instead.
-    const sy = clamp(1 + (p.sy + g.sy - 1) * 0.3, 0.88, 1.2), sx = 1 + (1 - sy) * 0.3, scale = max(0.1, p.scale * (1 + g.scale)), lift = p.lift + g.lift, roll = (p.roll + g.roll) * 90 / Math.PI;
-    // Squash from the bottom edge, turn about the centre.
-    const transform = `translate(50 ${fixed(50 + lift)}) rotate(${fixed(roll)}) translate(0 ${TILE}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(0 ${-TILE}) scale(${(scale * fx).toFixed(4)} ${(scale * fy).toFixed(4)}) translate(-50 -50)`;
+  // ---- the body and the face: a theme built on this one can draw others ----
+  /** Nodes for the body, drawn first on the tile layer. `node(layer, tag, attrs, parent)` may nest a node in an earlier one. */
+  tileLayout(ink, node) {
+    return [node('tile', 'path', {d: OUTLINES[this.shape](), fill: ink.body, stroke: ink.edge, 'stroke-width': 1.6})];
+  }
+  /** Fill the body nodes from `nodes[n]` on; returns the index after them. */
+  drawTile(nodes, n, {ink}) {
+    Object.assign(nodes[n++], {fill: ink.body, stroke: ink.edge});
+    return n;
+  }
+  /** The 5x5 screen this frame: a level 0..1 per cell, and which cells are blush. */
+  lit(yaw, pitch, facing) {
+    const p = this.p;
     const on = new Float32Array(25), blush = new Uint8Array(25);
     const light = (c, r, value) => { if (c >= 0 && c < 5 && r >= 0 && r < 5) on[r * 5 + c] = max(on[r * 5 + c], value); };
     if (facing) {
@@ -385,18 +396,43 @@ class Matrix {
         if (p.blush > 0.05) for (const c of [0, 4]) { const r = 3 + oy, i = r * 5 + c; if (r < 5 && on[i] === 0) { on[i] = 0.85 * p.blush; blush[i] = 1; } }
       }
     }
+    return {on, blush};
+  }
+  /** Nodes for the face, drawn on the tile in this order. */
+  faceLayout(ink, node) {
+    return Array.from({length: 25}, (_, i) => node('tile', 'circle', {cx: 50 + (i % 5 - 2) * CELL, cy: 50 + (floor(i / 5) - 2) * CELL, fill: ink.dark}));
+  }
+  /** Fill the face nodes from `nodes[n]` on; returns the index after them. */
+  drawFace(nodes, n, {dt, ink, dim, yaw, pitch, facing}) {
+    const {on, blush} = this.lit(yaw, pitch, facing);
+    // Unlit dots stay visible so it always reads as a screen; lit ones keep a gap between them.
+    for (let i = 0; i < 25; i++) {
+      this.level[i] = dt === null ? on[i] : ease(this.level[i], on[i], dt, 22);
+      Object.assign(nodes[n++], {r: fixed(max(0, 1.9 + 2.6 * this.level[i])), opacity: (0.22 + 0.78 * this.level[i] * dim).toFixed(3), fill: blush[i] ? 'oklch(0.74 0.17 15)' : ink.dark});
+    }
+    return n;
+  }
+
+  // ---- drawing ----
+  /** The current frame. dt null jumps the dots straight to their levels. */
+  render(dt) {
+    const p = this.p, g = this.g, ink = paint(this.tone, 0.7 + 0.3 * p.sat), dim = 0.45 + 0.55 * p.sat;
+    const yaw = wrap(p.yaw + g.yaw - REST.yaw), pitch = wrap(p.pitch + g.pitch - REST.pitch);
+    const fx = cos(turnOf(yaw)), fy = cos(turnOf(pitch)), facing = fx > 0.2 && fy > 0.2;
+    // Under a third of the solids' squash and half their lean: a screen is rigid. Slumped poses
+    // (blocked, pressed) read from the sinking, the closed eyes and the dimmed dots instead.
+    const sy = clamp(1 + (p.sy + g.sy - 1) * 0.3, 0.88, 1.2), sx = 1 + (1 - sy) * 0.3, scale = max(0.1, p.scale * (1 + g.scale)), lift = p.lift + g.lift, roll = (p.roll + g.roll) * 90 / Math.PI;
+    // Squash from the bottom edge, turn about the centre.
+    const transform = `translate(50 ${fixed(50 + lift)}) rotate(${fixed(roll)}) translate(0 ${TILE}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(0 ${-TILE}) scale(${(scale * fx).toFixed(4)} ${(scale * fy).toFixed(4)}) translate(-50 -50)`;
     const nodes = this.layout.map(() => ({}));
     let n = 0;
     // Halo on the active Bot.
     const halo = nodes[n++], cy = 50 + lift;
     if (this.aura.emph < 0.02) halo.display = 'none';
     else Object.assign(halo, {display: 'inline', cy: r1(cy), r: r1(TILE * scale + 5 + 1.5 * sin(this.t * 3)), stroke: ink.accent, 'stroke-width': r1(3 * this.aura.emph)});
-    Object.assign(nodes[n++], {fill: ink.body, stroke: ink.edge});
-    // Unlit dots stay visible so it always reads as a screen; lit ones keep a gap between them.
-    for (let i = 0; i < 25; i++) {
-      this.level[i] = dt === null ? on[i] : ease(this.level[i], on[i], dt, 22);
-      Object.assign(nodes[n++], {r: fixed(max(0, 1.9 + 2.6 * this.level[i])), opacity: (0.22 + 0.78 * this.level[i] * dim).toFixed(3), fill: blush[i] ? 'oklch(0.74 0.17 15)' : ink.dark});
-    }
+    const scene = {dt, ink, dim, yaw, pitch, facing, lift, cy, scale};
+    n = this.drawTile(nodes, n, scene);
+    n = this.drawFace(nodes, n, scene);
     // Dots circling the tile; the far half is behind it.
     for (let i = 0; i < 3; i++) {
       const node = nodes[n++], a = this.phase + i * TAU / 3, z = sin(a);

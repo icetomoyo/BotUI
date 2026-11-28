@@ -2,7 +2,7 @@
 
 收录各种类型 Bot 形象的专门项目。RSIBot 采用其中一套主题。
 
-目前做好的是推荐系列“立体家族”（带眼睛的立体）：36 个立体、16 种颜色、3 种眼型、55 个状态、17 个动作、21 种眼神，零依赖。其余方向还是草图，对比板在 `avatar-lab/directions.html`。
+共 9 个主题，零依赖。推荐系列是“立体家族”（带眼睛的立体）：36 个立体、16 种颜色、3 种眼型、55 个状态、17 个动作、21 种眼神。另外 8 个主题共用点阵主题的引擎（见下面的“主题”），颜色、眼型、状态、动作、眼神与立体家族一致，同一个 Bot ID 在每个主题里是同一种颜色和眼型。早期草图的对比板在 `avatar-lab/directions.html`。
 
 ![立体家族的 36 个立体](docs/solids.svg)
 
@@ -33,7 +33,30 @@ bot.setState('thinking');
 <bot-avatar identity="research-bot" size="36" state="thinking"></bot-avatar>
 ```
 
-默认主题是立体家族，`createAvatar({theme: 'matrix'})` 换成点阵。只用一个主题时可以直接引用 `@kodax-ai/botui/themes/solids` 或 `@kodax-ai/botui/themes/matrix`。也可以不经 npm，按版本标签引用本仓库：`npm install github:icetomoyo/BotUI#v0.1.2`。完整的选项和方法见 [themes/solids/README.md](themes/solids/README.md)。
+总入口只带默认主题立体家族，其他主题按需引入，不用的不会进你的包：
+
+```js
+import {createAvatar} from '@kodax-ai/botui';
+import '@kodax-ai/botui/themes/kaomoji';            // 引入即注册
+
+const bot = createAvatar({theme: 'kaomoji', identity: 'research-bot'});
+```
+
+只用一个主题时也可以直接 `import {createAvatar} from '@kodax-ai/botui/themes/<主题名>'`。CDN 用法同理：先加载 `themes/<主题名>/index.js`，再写 `<bot-avatar theme="<主题名>">`。也可以不经 npm，按版本标签引用本仓库：`npm install github:icetomoyo/BotUI#v0.1.2`。接入说明（选主题、React / Vue / 纯 HTML、状态映射、包体积、水印）见 [docs/usage.md](docs/usage.md)，它也随 npm 包发布。完整的选项和方法见 [themes/solids/README.md](themes/solids/README.md)。
+
+## 主题
+
+| 主题 | `theme` | 样子 | 说明 |
+|---|---|---|---|
+| 立体家族 | `solids` | 带眼睛的立体（默认） | [themes/solids](themes/solids/README.md) |
+| 点阵 | `matrix` | 彩色方块上的 5×5 点阵屏 | [themes/matrix](themes/matrix/README.md) |
+| 活点 | `dots` | 五颗带弹簧的点，拉长、分裂、合并成表情 | [themes/dots](themes/dots/README.md) |
+| 字符脸 | `kaomoji` | 打出来的字符脸 `o_o` `^_^` | [themes/kaomoji](themes/kaomoji/README.md) |
+| 光标 | `caret` | 一个文本光标，弯成各种字形 | [themes/caret](themes/caret/README.md) |
+| 光晕 | `orb` | 流动的柔光，加立体家族的眼睛 | [themes/orb](themes/orb/README.md) |
+| 液面 | `liquid` | 玻璃杯里的液体，液面就是脸 | [themes/liquid](themes/liquid/README.md) |
+| 像素生物 | `critter` | 像素画小生物，猫耳 / 熊耳 / 兔耳 / 天线 | [themes/critter](themes/critter/README.md) |
+| 手绘 | `doodle` | 抖动的墨线手绘，带嘴 | [themes/doodle](themes/doodle/README.md) |
 
 ## 许可
 
@@ -50,18 +73,21 @@ bot.setState('thinking');
 
 | 路径 | 内容 |
 |---|---|
-| `core/` | 各主题共用：帧循环、身份哈希、指针、状态词表（`states.js`）、主题注册（`registry.js`） |
+| `core/` | 各主题共用：帧循环、身份哈希、指针、状态词表（`states.js`）、主题注册（`registry.js`）、姿态和动作（`motion.js`）、颜色眼型水印（`identity.js`） |
 | `themes/solids/` | 推荐系列“立体家族”：带眼睛的立体。用法见 [themes/solids/README.md](themes/solids/README.md) |
 | `themes/matrix/` | 点阵：彩色方块上的 5×5 点阵屏，颜色和眼型与立体家族一致。用法见 [themes/matrix/README.md](themes/matrix/README.md) |
-| `index.js` | 总入口：`createAvatar({theme, ...})` |
+| `themes/dots/` | 活点：同一块方块上五颗带弹簧的点，拉长、分裂、合并成每种表情。用法见 [themes/dots/README.md](themes/dots/README.md) |
+| `themes/kaomoji/` … `themes/doodle/` | 字符脸、光标、光晕、液面、像素生物、手绘，都建在点阵上，各自目录有 README |
+| `index.js` | 总入口：`createAvatar({theme, ...})`，只带立体家族，其他主题引入后自动注册 |
 | `element.js` | 自定义元素 `<bot-avatar>` |
 | `index.d.ts` | 类型声明 |
 | `tests/check.html` | 自检页：把每个主题的所有外形、状态、动作、眼神、颜色和选项跑一遍 |
-| `avatar-lab/` | 早期草图存档，其余主题还在这里 |
+| `docs/usage.md` | 给使用方的接入说明（随 npm 包发布） |
+| `avatar-lab/` | 早期草图存档 |
 
 ## 本地查看
 
-ES 模块不能从 `file://` 加载。双击根目录的 `serve.cmd` 会起本地服务并打开试玩页 `themes/solids/playground.html`（点阵的是 `themes/matrix/playground.html`）。立体家族目录里的 `sheet.html`（全家福）和 `filmstrip.html`（连续帧）用来核对造型和动作。
+ES 模块不能从 `file://` 加载。双击根目录的 `serve.cmd` 会起本地服务并打开试玩页 `themes/solids/playground.html`（其他主题在各自目录下，如 `themes/matrix/playground.html`）。立体家族目录里的 `sheet.html`（全家福）和 `filmstrip.html`（连续帧）用来核对造型和动作。
 
 自检：服务起来后打开 `http://127.0.0.1:8765/tests/check.html`，页面显示 `PASS` 或失败清单。
 

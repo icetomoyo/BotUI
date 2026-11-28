@@ -6,27 +6,19 @@
 //   bot.setState('thinking');
 
 import {MatrixAvatar} from './avatar.js';
-import {COLORS} from '../solids/avatar.js';
+import {COLORS, EYE_STYLES} from '../../core/identity.js';
 import {STATES} from '../../core/states.js';
-import {GESTURES} from '../solids/motion.js';
-import {EYE_STYLES} from '../solids/face.js';
-import {FACES} from './engine.js';
+import {registerTheme} from '../../core/registry.js';
+import {GESTURES} from '../../core/motion.js';
+import {FACES, SHAPES} from './engine.js';
 
 export {MatrixAvatar, identityFrom} from './avatar.js';
-export {COLORS, BIRTH_COLORS, HUES} from '../solids/avatar.js';
+export {COLORS, BIRTH_COLORS, HUES, EYE_STYLES} from '../../core/identity.js';
 export {STATES, STATE_GROUPS, ALIASES, resolveState} from '../../core/states.js';
 export {setAttention} from '../../core/core.js';
-export {GESTURES} from '../solids/motion.js';
-export {EYE_STYLES} from '../solids/face.js';
-export {createMatrix, matrixShapes, matrixShapeForId, matrixEyes, paint, FACES, SCREENS} from './engine.js';
+export {GESTURES} from '../../core/motion.js';
+export {createMatrix, matrixShapes, matrixShapeForId, matrixEyes, paint, FACES, SCREENS, SHAPES, GROUPS} from './engine.js';
 
-/** The tile outlines, in the same form as the solids' SHAPES. */
-export const SHAPES = [
-  {name: 'squircle', zh: '圆角方', group: 'tile'},
-  {name: 'circle', zh: '圆', group: 'tile'},
-  {name: 'hex', zh: '六边形', group: 'tile'},
-];
-export const GROUPS = {tile: '屏幕外形'};
 /** The expressions, by name; on this screen each one is a dot pattern (see FACES). */
 export const EXPRESSIONS = FACES;
 
@@ -38,3 +30,5 @@ export const theme = {
   name: 'matrix', zh: '点阵', create: createAvatar,
   catalog: () => ({shapes: SHAPES, colors: Object.keys(COLORS), eyes: Object.keys(EYE_STYLES), states: Object.keys(STATES), gestures: Object.keys(GESTURES), expressions: Object.keys(FACES)}),
 };
+// Importing a theme makes it available to createAvatar({theme}) from the package entry.
+registerTheme(theme);
