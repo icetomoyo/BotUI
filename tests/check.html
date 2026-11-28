@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>BotUI · 自检</title>
+<body style="font: 13px/1.5 system-ui, 'Microsoft YaHei', sans-serif; margin: 16px">
+<pre id="out">running…</pre>
+<div id="stage" style="position: absolute; left: -9999px"></div>
+<script type="module">
+// Runs every shape, state, gesture, expression, colour and option through the
+// engine by stepping it by hand, and fails on an exception, a NaN in the drawing
+// or a pose that runs away. Open it in a browser, or headless:
+//   chrome --headless=new --enable-logging=stderr --virtual-time-budget=20000 http://127.0.0.1:8765/tests/check.html
+import {createAvatar, themeNames, getTheme, STATES, ALIASES} from '../index.js';
+import {SHAPES, COLORS, EYE_STYLES, EXPRESSIONS, GESTURES, identityFrom} from '../themes/solids/index.js';
+import '../element.js';
+
+const stage = document.getElementById('stage'), fails = [];
+let checks = 0;
+const ok = (pass, what) => { checks++; if (!pass) fails.push(what); };
+const sound = (a, what) => {
+  const svg = a.el.innerHTML, p = a.p;
+  ok(!/NaN|Infinity|undefined/.test(svg), what + ': bad number in drawing');
+  ok(Object.values(p).every(Number.isFinite), what + ': pose not finite');
+  ok(Math.abs(p.sy - 1) < 0.9 && Math.abs(p.lift) < 80 && p.scale > 0.05 && p.scale < 2.5, `${what}: pose ran away (sy ${p.sy.toFixed(2)}, lift ${p.lift.toFixed(1)}, scale ${p.scale.toFixed(2)})`);
+};
+const run = (options, seconds, what, act, tick = 1 / 60) => {
+  try {
+    const a = createAvatar({identity: 'check', autoplay: false, interactive: false, ...options});
+    stage.append(a.el); act?.(a);
+    for (let left = seconds; left > 1e-6; left -= tick) { a.step(tick); if (Math.random() < 0.1) sound(a, what); }
+    sound(a, what); a.dispose();
+    ok(!a.el.isConnected, what + ': dispose left the element in the page');
+  } catch (error) { ok(false, `${what}: ${error.message}`); }
+};
+
+for (const s of SHAPES) for (const size of [16, 36, 220]) run({shape: s.name, size}, 1, `shape ${s.name} @${size}`);
+for (const state in STATES) for (const signals of ['around', 'morph']) for (const tick of [1 / 60, 1 / 12, 0.1]) run({shape: 'cube', signals}, 4, `state ${state} ${signals} tick ${tick.toFixed(3)}`, a => a.setState(state), tick);
+for (const state in STATES) run({shape: 'bell', state, static: true}, 0.1, `static ${state}`, a => a.settle());
+for (const alias in ALIASES) { const a = createAvatar({state: alias, autoplay: false}); ok(a.state === ALIASES[alias], `alias ${alias}`); }
+for (const name in GESTURES) for (const tick of [1 / 60, 1 / 12]) run({shape: 'capsule'}, GESTURES[name].dur + 1, `gesture ${name}`, a => a.play(name), tick);
+for (const name in EXPRESSIONS) for (const eyes in EYE_STYLES) run({shape: 'ball', eyes}, 0.6, `expression ${name}/${eyes}`, a => a.express(name, 5000));
+for (const color in COLORS) for (const scheme of ['light', 'dark', 'auto']) run({color, scheme}, 0.2, `colour ${color}/${scheme}`);
+run({hue: 123, eyeColor: 'red', emphasized: true, progress: 0.4, state: 'progress', label: 'Bot'}, 1, 'options');
+run({shape: 'no-such-shape', color: 'no-such-colour', eyes: 'nope', state: 'nope', hue: 'x'}, 0.5, 'unknown names fall back');
+run({}, 6, 'pokes', a => { a.poke('spin', {turns: 3}); a.poke('bounce'); a.poke('nod'); a.poke(); a.poke('nope'); a.play('nope'); a.express('nope'); });
+run({}, 3, 'api', a => { a.look({x: 1, y: -1}); a.look(null); a.gaze({x: 10, y: 10}); a.gaze(null); a.lookAt(5, 5); a.blink(); a.nudge(); a.setExpression('angry', {duration: 300}); a.restart(); a.suspend(); a.resume(); });
+run({}, 3, 'updates', a => { a.update({shape: 'star', color: 'white', eyes: 'dot', size: 80, state: 'waiting', scheme: 'dark', signals: 'morph', emphasized: true, label: 'x', identity: 'other', progress: 0.5, maxFrameRate: 12, playing: true, static: false}); a.update({hue: 40, label: ''}); });
+run({}, 30, 'long idle with fidgets');
+
+// Identity is stable, varied and respects pools.
+const ids = Array.from({length: 200}, (_, i) => 'bot-' + i), looks = ids.map(id => identityFrom(id));
+ok(new Set(looks.map(l => l.shape)).size > 25, 'identity: shapes are not varied');
+ok(new Set(looks.map(l => l.color)).size === 12, 'identity: colours are not varied');
+ok(JSON.stringify(identityFrom('same')) === JSON.stringify(identityFrom('same')), 'identity: not stable');
+ok(ids.every(id => ['cube', 'ball'].includes(identityFrom(id, {shapes: ['cube', 'ball', 'nope']}).shape)), 'identity: pool ignored');
+ok(createAvatar({identity: 'bot-7', autoplay: false}).shape === looks[7].shape, 'identity: avatar disagrees with identityFrom');
+
+// Registry, export and the custom element.
+ok(themeNames().includes('solids') && getTheme('solids').catalog().shapes.length === SHAPES.length, 'registry');
+const sample = createAvatar({autoplay: false}), markup = sample.toSVG();
+ok(markup.startsWith('<svg') && markup.includes('xmlns') && !markup.includes('display="none"'), 'toSVG');
+const tag = document.createElement('bot-avatar');
+tag.setAttribute('identity', 'tag'); tag.setAttribute('size', '48'); tag.setAttribute('state', 'thinking'); tag.setAttribute('paused', '');
+stage.append(tag);
+ok(tag.avatar?.state === 'thinking' && tag.avatar.size === 48 && tag.avatar.playing === false, 'element: attributes not applied');
+tag.setAttribute('state', 'finished'); tag.removeAttribute('paused'); tag.setAttribute('shape', 'star');
+ok(tag.avatar.state === 'finished' && tag.avatar.playing === true, 'element: attribute change not applied');
+tag.remove(); stage.append(tag); tag.setAttribute('inert', '');
+ok(tag.querySelectorAll('svg').length === 1, 'element: rebuild left extra nodes');
+
+const text = fails.length ? `FAIL ${fails.length} of ${checks}\n` + fails.slice(0, 40).join('\n') : `PASS ${checks} checks`;
+document.getElementById('out').textContent = text; console.log(text);
+</script>

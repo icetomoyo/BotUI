@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>BotUI 立体 · 全家福</title>
+<style>
+  body { margin: 16px; font: 13px/1.4 system-ui, "Microsoft YaHei", sans-serif; background: #f4f3f0; color: #333; display: flex; flex-wrap: wrap; gap: 6px; }
+  figure { margin: 0; background: #fff; border-radius: 8px; padding: 22px 10px 6px; text-align: center; }
+  body.dark { background: #1d1c22; color: #ccc; } body.dark figure { background: #26252c; }
+</style>
+<body>
+<script type="module">
+// Contact sheet of every solid. ?size=140 &state=idle &at=2 &yaw=0.8 &eyes=bar &x=happy &only=poly
+import {createAvatar, SHAPES, BIRTH_COLORS, COLORS} from './index.js';
+if (new URLSearchParams(location.search).get('scheme') === 'dark') document.body.className = 'dark';
+const q = new URLSearchParams(location.search), size = Number(q.get('size')) || 140, at = Number(q.get('at') ?? 2);
+SHAPES.filter(s => !q.get('only') || s.group === q.get('only')).forEach((s, i) => {
+  const a = createAvatar({identity: s.name, shape: s.name, color: q.get('color') === 'all' ? Object.keys(COLORS)[i % 16] : q.get('color') || BIRTH_COLORS[i % BIRTH_COLORS.length], eyes: q.get('eyes') || 'bar', size, state: q.get('state') || 'idle', scheme: q.get('scheme') || 'light', autoplay: false, interactive: false});
+  if (q.get('x')) a.express(q.get('x'), 60000);
+  for (let left = at; left > 1e-6; left -= 1 / 60) a.step(1 / 60);
+  if (q.has('yaw')) { a.p.yaw = Number(q.get('yaw')); a.render(); }
+  const f = document.createElement('figure'), c = document.createElement('figcaption');
+  c.textContent = s.zh + ' ' + s.name; f.append(a.el, c); document.body.append(f);
+});
+</script>

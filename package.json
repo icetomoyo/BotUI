@@ -1,0 +1,17 @@
+{
+  "name": "botui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Animated Bot avatars for AI products. One core, one renderer per theme, no dependencies.",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {"types": "./index.d.ts", "default": "./index.js"},
+    "./element": "./element.js",
+    "./themes/solids": {"types": "./index.d.ts", "default": "./themes/solids/index.js"},
+    "./core": "./core/core.js"
+  },
+  "sideEffects": ["./index.js", "./element.js"],
+  "files": ["index.js", "index.d.ts", "element.js", "core", "themes/*/*.js", "themes/*/README.md"]
+}

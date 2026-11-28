@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>BotUI 立体 · 连续帧</title>
+<style>
+  body { margin: 16px; font: 13px/1.4 system-ui, "Microsoft YaHei", sans-serif; background: #f4f3f0; color: #333; }
+  .row { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; }
+  .row b { width: 112px; flex: none; }
+  .cell { background: #fff; border-radius: 6px; padding: 14px 8px 6px; }
+  body.dark { background: #1d1c22; color: #ccc; } body.dark .cell { background: #26252c; }
+</style>
+<body>
+<script type="module">
+// Consecutive frames of a state, gesture or expression, laid out left to right.
+// ?rows=s:finished,g:jump,x:love,p:spin  or ?group=mood  &shape=cube &color=blue &n=12 &dt=0.08 &size=84 &pre=1
+import {createAvatar, STATES, GESTURES} from './index.js';
+const q = new URLSearchParams(location.search);
+if (q.get('scheme') === 'dark') document.body.className = 'dark';
+const n = Number(q.get('n')) || 12, dt = Number(q.get('dt')) || 0.08, size = Number(q.get('size')) || 84, pre = Number(q.get('pre') ?? 1);
+const rows = (q.get('rows') || Object.keys(STATES).filter(s => !q.get('group') || STATES[s].group === q.get('group')).map(s => 's:' + s).join(',')).split(',');
+const run = (a, seconds) => { const tick = Number(q.get('tick')) || 1 / 60; for (let left = seconds; left > 1e-6; left -= tick) a.step(Math.min(tick, left)); };
+for (const item of rows) {
+  const [type, name] = item.split(':'), row = document.createElement('div');
+  row.className = 'row';
+  const label = document.createElement('b');
+  label.textContent = (type === 's' ? STATES[name]?.zh : type === 'g' ? GESTURES[name]?.zh : '') + ' ' + name;
+  row.append(label);
+  for (let i = 0; i < n; i++) {
+    const a = createAvatar({identity: 'film', shape: q.get('shape') || 'cube', color: q.get('color') || 'blue', eyes: q.get('eyes') || 'bar', size, signals: q.get('signals') || 'around', scheme: q.get('scheme') || 'light', emphasized: q.has('emph'), autoplay: false, interactive: false});
+    const cell = document.createElement('span');
+    cell.className = 'cell'; cell.append(a.el); row.append(cell);
+    run(a, pre);
+    if (type === 's') a.setState(name); else if (type === 'g') a.play(name); else if (type === 'x') a.express(name, 60000); else if (type === 'p') a.poke(name || undefined);
+    run(a, i * dt);
+  }
+  document.body.append(row);
+}
+</script>
