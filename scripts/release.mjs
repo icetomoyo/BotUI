@@ -13,7 +13,8 @@
 //                                            # HEAD gets tagged v<version> if it is not already
 //   node scripts/release.mjs beta --dry-run  # rehearse: every step, nothing committed, npm publish --dry-run
 //   node scripts/release.mjs --pack-only     # tarball in .release/ for `npm install <path>`; no publish
-// Each release commits "Release v<version>", tags it, asks y/N, publishes, and pushes.
+// Each release commits "Release v<version>", tags it, publishes, and pushes. Like KodaX there is
+// no prompt: rehearse with --dry-run first.
 // The new version must be higher than the current one.
 //
 // Flags:
@@ -22,7 +23,6 @@
 //   --otp=123456     one-time password for npm 2FA
 //   --tag=next       npm dist-tag; default is the prerelease id (beta, rc...) or latest
 //   --preid=beta     prerelease id for pre* bumps (default: the current one, else beta)
-//   --yes            do not ask before the real publish
 //   --no-push        do not push the release commit and tag to origin afterwards
 //   --skip-check     skip the headless Chrome run of tests/check.html
 //
@@ -39,13 +39,12 @@
 //   6. With a bump: write the version, commit "Release v<target>", tag v<target>.
 //      Without one: tag HEAD v<version> unless it already is.
 //      Everything that can fail has already run, so a failed audit leaves no commit behind.
-//   7. Confirm, then npm publish <tarball> to registry.npmjs.org (whatever .npmrc says).
+//   7. npm publish <tarball> to registry.npmjs.org (whatever .npmrc says).
 //   8. git push origin <branch> v<target>.
 
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
-import {createInterface} from 'node:readline/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -70,7 +69,7 @@ const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
 // `npm run release --dry-run` does not pass --dry-run on: npm keeps the flag and
 // exports it as npm_config_dry_run. Reading both makes `npm run release <anything>`
 // behave exactly like `node scripts/release.mjs <anything>`.
-const FLAGS = ['dry-run', 'pack-only', 'skip-check', 'yes', 'no-push'];
+const FLAGS = ['dry-run', 'pack-only', 'skip-check', 'no-push'];
 const OPTIONS = ['otp', 'tag', 'preid'];
 const usage = (msg) => { console.error(`[release] ERROR ${msg}`); process.exit(1); };
 const envKey = (name) => `npm_config_${name.replace(/-/g, '_')}`;
@@ -85,7 +84,6 @@ const positional = argv.filter((a) => !a.startsWith('-'));
 const dryRun = flag('dry-run');
 const packOnly = flag('pack-only');
 const skipCheck = flag('skip-check');
-const assumeYes = flag('yes');
 const push = !flag('no-push') && process.env.npm_config_push !== '' && process.env.npm_config_push !== 'false';
 const otp = option('otp');
 const [bump, level] = positional;
@@ -194,7 +192,7 @@ function checkGit(version) {
     for (const p of problems) log(`WARNING: ${p}. A real publish would refuse.`);
   }
   const needTag = !bump && !tagExists;
-  if (needTag) log(`-- HEAD is not tagged yet; v${version} will be tagged on HEAD after you confirm`);
+  if (needTag) log(`-- HEAD is not tagged yet; v${version} will be tagged on HEAD before publishing`);
   return needTag;
 }
 
@@ -285,17 +283,6 @@ function commitVersion(version) {
   log(`-- committed and tagged v${version}`);
 }
 
-async function confirm(question) {
-  if (assumeYes) return true;
-  if (!process.stdin.isTTY) throw new Error('not a terminal; pass --yes to publish without the prompt');
-  const rl = createInterface({input: process.stdin, output: process.stdout});
-  try {
-    return /^y(es)?$/i.test((await rl.question(`[release] ${question} [y/N] `)).trim());
-  } finally {
-    rl.close();
-  }
-}
-
 async function main() {
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
   const {name} = pkg;
@@ -335,10 +322,6 @@ async function main() {
   }
 
   if (real) {
-    if (!(await confirm(`Publish ${name}@${version} to npm with tag "${distTag}"? This cannot be undone.`))) {
-      log('Cancelled. Nothing was committed or published.');
-      return;
-    }
     if (bump) {
       commitVersion(version);
     } else if (needTag) {

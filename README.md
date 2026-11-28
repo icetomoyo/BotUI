@@ -90,11 +90,11 @@ npm run release final         # 0.2.0-rc.N    -> 0.2.0
 npm run release patch         # 0.2.0         -> 0.2.1（不走预发布的小修）
 ```
 
-每一行都会：跑检查 → 打包审计 → 问一次 y/N → 提交 `Release v<版本>` 并打标签 → 发布 → 推送。任何一行后面加 `--dry-run` 就是演练，不提交、不打标签，也不真发布。alpha / beta / rc 分别发到 npm 的 `alpha` / `beta` / `rc` 标签，只有正式版发到 `latest`，所以 `npm install @kodax-ai/botui` 永远拿到正式版，想试 beta 的人用 `npm install @kodax-ai/botui@beta`。新版本必须比当前版本高，写反了会直接报错。
+每一行都会：跑检查 → 打包审计 → 提交 `Release v<版本>` 并打标签 → 发布 → 推送。任何一行后面加 `--dry-run` 就是演练，不提交、不打标签，也不真发布。alpha / beta / rc 分别发到 npm 的 `alpha` / `beta` / `rc` 标签，只有正式版发到 `latest`，所以 `npm install @kodax-ai/botui` 永远拿到正式版，想试 beta 的人用 `npm install @kodax-ai/botui@beta`。新版本必须比当前版本高，写反了会直接报错。
 
 也支持 `minor`、`major`、`prerelease` 和直接写版本号（如 `npm run release 0.3.0-beta.0`）。
 
-不带参数时，HEAD 还没打标签的话脚本会自动打上 `v<版本>`。参数写错（比如 `--dryrun`）时，用 `node` 运行会直接报错；用 `npm run` 运行时 npm 会把它吞掉，脚本就当成真发布，但真发布前一定会显示 `REAL PUBLISH` 并要求确认。
+不带参数时，HEAD 还没打标签的话脚本会自动打上 `v<版本>`。参数写错（比如 `--dryrun`）时，用 `node` 运行会直接报错；用 `npm run` 运行时 npm 会把它吞掉，脚本就当成真发布。和 KodaX 一样，真发布不会再问确认，没把握时先加 `--dry-run` 演练。
 
 `release.mjs` 依次做这些事，任何一步失败都会停下：
 
@@ -102,11 +102,11 @@ npm run release patch         # 0.2.0         -> 0.2.1（不走预发布的小�
 2. 检查 git：已跟踪的文件没有未提交的改动（与包无关的未跟踪文件不影响）；目标版本的标签状态正确。演练和 `--pack-only` 只给警告。
 3. 用无头 Chrome 跑 `tests/check.html`，必须显示 `PASS`（单独跑：`npm run check`）。
 4. 按目标版本打包到 `.release/`，然后审计：必需文件都在；测试、草图、截图之类的开发文件没有混进去；进包的每个文件都已提交且未修改；每个相对 import 都能在包里找到；最后把包按使用方的方式装进临时目录，在 Node 里按包名 import 一遍。
-5. 问一次 `y/N`。确认后才改版本号、提交 `Release v<版本>`、打标签。前面所有可能失败的步骤都已经跑完，所以审计失败不会留下半截的版本提交。
+5. 改版本号、提交 `Release v<版本>`、打标签。前面所有可能失败的步骤都已经跑完，所以审计失败不会留下半截的版本提交。
 6. `npm publish` 到 `registry.npmjs.org`，不受本机 `.npmrc` 镜像设置影响。dist-tag 按上面的表自动决定，预发布版本不会覆盖 `latest`。
 7. `git push origin <分支> v<版本>`。
 
-其他参数：`--otp=123456`（npm 两步验证）、`--yes`（不问确认）、`--no-push`（不推送）、`--tag=next`（指定 dist-tag）、`--skip-check`（跳过 Chrome 自检）。
+其他参数：`--otp=123456`（npm 两步验证）、`--no-push`（不推送）、`--tag=next`（指定 dist-tag）、`--skip-check`（跳过 Chrome 自检）。
 
 如果发布这一步失败了（常见原因是 OTP 过期），版本提交和标签已经留在本地，修好之后不带版本参数再跑一次就行：`npm run release --otp=123456`。
 
