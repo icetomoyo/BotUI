@@ -68,19 +68,46 @@ ES 模块不能从 `file://` 加载。双击根目录的 `serve.cmd` 会起本�
 
 包名 `@kodax-ai/botui`，发布方式照搬 KodaX：仓库里的 `package.json` 始终是 `private: true`，直接 `npm publish` 会被拒绝。只有 `scripts/release.mjs` 会在打包那一刻把它改成 false，打完包立即还原。
 
+在仓库根目录运行 `npm run release`（与 `node scripts/release.mjs` 完全等同，后面的版本词和 `--dry-run`、`--otp=...` 等参数两种写法都一样）。
+
+最简单的用法：自己把 `package.json` 的 `version` 改好并提交，然后不带参数运行 `npm run release`。dist-tag 按版本号自动决定，和 KodaX 一样：
+
+| package.json version | dist-tag |
+|---|---|
+| `0.2.0-alpha.3` | `alpha` |
+| `0.2.0-beta.9` | `beta` |
+| `0.2.0-rc.4` | `rc` |
+| `0.2.0` | `latest` |
+
+也可以让脚本帮你改版本号，按 alpha → beta → rc → 正式版走：
+
 ```bash
-npm version patch          # 或 minor / major / 0.2.0-beta.0；会提交并打 v<版本> 标签
-npm run release:dry        # 全流程演练，最后一步是 npm publish --dry-run
-npm run release            # 真发布，不可撤销；开了 2FA 就加 -- --otp=123456
-git push --follow-tags
+npm run release alpha minor   # 0.1.0         -> 0.2.0-alpha.0（从正式版开新一轮；minor 可换成 patch / major，省略时是 patch）
+npm run release alpha         # 0.2.0-alpha.0 -> 0.2.0-alpha.1
+npm run release beta          # 0.2.0-alpha.1 -> 0.2.0-beta.0
+npm run release rc            # 0.2.0-beta.N  -> 0.2.0-rc.0
+npm run release final         # 0.2.0-rc.N    -> 0.2.0
+npm run release patch         # 0.2.0         -> 0.2.1（不走预发布的小修）
 ```
+
+每一行都会：跑检查 → 打包审计 → 问一次 y/N → 提交 `Release v<版本>` 并打标签 → 发布 → 推送。任何一行后面加 `--dry-run` 就是演练，不提交、不打标签，也不真发布。alpha / beta / rc 分别发到 npm 的 `alpha` / `beta` / `rc` 标签，只有正式版发到 `latest`，所以 `npm install @kodax-ai/botui` 永远拿到正式版，想试 beta 的人用 `npm install @kodax-ai/botui@beta`。新版本必须比当前版本高，写反了会直接报错。
+
+也支持 `minor`、`major`、`prerelease` 和直接写版本号（如 `npm run release 0.3.0-beta.0`）。
+
+不带参数时，HEAD 还没打标签的话脚本会自动打上 `v<版本>`。参数写错（比如 `--dryrun`）时，用 `node` 运行会直接报错；用 `npm run` 运行时 npm 会把它吞掉，脚本就当成真发布，但真发布前一定会显示 `REAL PUBLISH` 并要求确认。
 
 `release.mjs` 依次做这些事，任何一步失败都会停下：
 
-1. 检查 `package.json`：包名、`files` 白名单、`exports`、LICENSE，以及这个版本在 npm 上还不存在。
-2. 检查 git：工作区干净，HEAD 上有 `v<版本>` 标签（演练和 `--pack-only` 只给警告）。
+1. 检查 `package.json`：包名、`files` 白名单、`exports`、LICENSE，以及目标版本在 npm 上还不存在。
+2. 检查 git：已跟踪的文件没有未提交的改动（与包无关的未跟踪文件不影响）；目标版本的标签状态正确。演练和 `--pack-only` 只给警告。
 3. 用无头 Chrome 跑 `tests/check.html`，必须显示 `PASS`（单独跑：`npm run check`）。
-4. 打包到 `.release/`，然后审计 tarball：必需文件都在，没有测试、草图、截图之类的开发文件混进去，每个相对 import 都能在包里找到；最后把包按使用方的方式装进临时目录，在 Node 里按包名 import 一遍。
-5. `npm publish` 到 `registry.npmjs.org`，不受本机 `.npmrc` 镜像设置影响。版本号带 `-beta.N` / `-rc.N` 时，dist-tag 自动设为 `beta` / `rc`，不会覆盖 `latest`。
+4. 按目标版本打包到 `.release/`，然后审计：必需文件都在；测试、草图、截图之类的开发文件没有混进去；进包的每个文件都已提交且未修改；每个相对 import 都能在包里找到；最后把包按使用方的方式装进临时目录，在 Node 里按包名 import 一遍。
+5. 问一次 `y/N`。确认后才改版本号、提交 `Release v<版本>`、打标签。前面所有可能失败的步骤都已经跑完，所以审计失败不会留下半截的版本提交。
+6. `npm publish` 到 `registry.npmjs.org`，不受本机 `.npmrc` 镜像设置影响。dist-tag 按上面的表自动决定，预发布版本不会覆盖 `latest`。
+7. `git push origin <分支> v<版本>`。
 
-其他参数：`--tag=next` 指定 dist-tag，`--skip-check` 跳过 Chrome 自检。`npm run pack:local` 只打包不发布，生成的 tgz 可以在别的项目里 `npm install <路径>` 试用。
+其他参数：`--otp=123456`（npm 两步验证）、`--yes`（不问确认）、`--no-push`（不推送）、`--tag=next`（指定 dist-tag）、`--skip-check`（跳过 Chrome 自检）。
+
+如果发布这一步失败了（常见原因是 OTP 过期），版本提交和标签已经留在本地，修好之后不带版本参数再跑一次就行：`npm run release --otp=123456`。
+
+`npm run release --pack-only` 只打包不发布，生成的 tgz 可以在别的项目里 `npm install <路径>` 试用。
